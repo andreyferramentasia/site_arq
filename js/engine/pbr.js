@@ -37,8 +37,8 @@ export function createPBRMaterials(tier) {
   };
   return {
     mqWhite: make(0xffffff, [236, 233, 228]),
-    mqWood: make(0xffe6cc, [150, 104, 66]),
-    mqConc: make(0xf2efe9, [176, 172, 166]),
+    mqWood: make(0xfff0de, [150, 104, 66]),
+    mqConc: make(0xe4e8ec, [176, 172, 166]),
   };
 }
 

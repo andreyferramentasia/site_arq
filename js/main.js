@@ -4,11 +4,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createRenderer, Pipeline } from './engine/renderer.js';
 import { proceduralTextures, leafAtlas } from './engine/textures.js';
 import { createMaterials, U, FOLIAGE_U } from './engine/materials.js';
+import { loadPBR, PBR_SETS } from './engine/pbr.js';
 import { isTouch } from './engine/quality.js';
 import { Buckets } from './world/builder.js';
 import { Foliage } from './world/vegetation.js';
 import { buildArchitecture, buildBlobs, poolCurve } from './world/architecture.js';
 import { buildModels } from './world/models.js';
+import { buildShowLights } from './world/showlights.js';
 import { RealPlants } from './world/realplants.js';
 import { CameraRig } from './controls.js';
 import { Hotspots, Minimap } from './overlay.js';
@@ -64,8 +66,10 @@ const B = new Buckets(), F = new Foliage(tier.foliage), OBST = [], BLOBS = [];
 // plantas fotorrealistas: só nos níveis médio/alto (no celular economiza ~12 MB); ?plants=0 desliga
 const P = tier.name !== 'low' && new URLSearchParams(location.search).get('plants') !== '0' ? new RealPlants(scene) : null;
 const arch = buildArchitecture({ scene, B, M, F, P, tier, OBST, BLOBS, projectImg: PROJECTS[0].img });
+for (const [k, [, s]] of Object.entries(PBR_SETS)) B.uvWorld[k] = s;   // textura PBR em escala de mundo
 const picks = buildModels({ scene, B, M, F, projects: PROJECTS, OBST, BLOBS });
-B.build(scene, M, { noShadow: ['glow', 'down'], noCast: ['soil', 'lawn'] });
+const show = buildShowLights({ scene, B, projects: PROJECTS, tier });
+B.build(scene, M, { noShadow: ['glow', 'down', 'mqRail'], noCast: ['soil', 'lawn'] });
 F.build(scene, M);
 buildBlobs(scene, M, BLOBS);
 scene.updateMatrixWorld(true);
@@ -151,5 +155,6 @@ bounce();
 renderer.setAnimationLoop(frame);
 requestAnimationFrame(() => { ui.ready(); setTimeout(() => ui.showCard(0), 900); });
 // depois que a página apareceu: baixa as plantas reais, refaz a sombra e a luz rebatida
+loadPBR(M, tier, ANI).then(ok => { if (ok) { pipe.render(); bounce(); } });
 P?.load().then(ok => { if (!ok) return; F.fullForShadow(); renderer.shadowMap.needsUpdate = true; renderer.compileAsync?.(scene, camera).finally(() => { pipe.render(); bounce(); }); });
-window.__castro = { renderer, scene, tier, pipe, rig, F, M, P };   // útil para depurar no console
+window.__castro = { renderer, scene, tier, pipe, rig, F, M, P, show };   // útil para depurar no console

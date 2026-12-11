@@ -165,30 +165,30 @@ export function facadeTex(N = 512) {
   const g = C.getContext('2d'), e = E.getContext('2d');
   e.fillStyle = '#000'; e.fillRect(0, 0, N, N);
   for (let cy = 0; cy < cells; cy++) for (let cx = 0; cx < cells; cx++) {
-    const x = cx * cs, y = cy * cs, v = r(), lit = v > .5, warm = r();
+    const x = cx * cs, y = cy * cs, v = r(), lit = v > .7, warm = r();
     // vidro: reflexo do céu (claro em cima, escuro embaixo) + leve variação por painel
     const gr = g.createLinearGradient(0, y, 0, y + cs), t = r() * 14;
-    gr.addColorStop(0, `rgb(${120 + t},${142 + t},${158 + t})`); gr.addColorStop(.55, `rgb(${58 + t},${72 + t},${84 + t})`); gr.addColorStop(1, `rgb(${40 + t},${48 + t},${56 + t})`);
+    gr.addColorStop(0, `rgb(${150 + t},${172 + t},${186 + t})`); gr.addColorStop(.5, `rgb(${84 + t},${102 + t},${116 + t})`); gr.addColorStop(1, `rgb(${52 + t},${62 + t},${72 + t})`);
     g.fillStyle = gr; g.fillRect(x, y, cs, cs);
     if (lit) {
-      const k = .75 + warm * .25, wr = 255 * k | 0, wg = (200 + warm * 30) * k | 0, wb = (140 + warm * 40) * k | 0;
+      const k = .85 + warm * .15, wr = 255 * k | 0, wg = (226 + warm * 22) * k | 0, wb = (180 + warm * 40) * k | 0;
       for (const [ctx, a] of [[g, .92], [e, 1]]) {
         const rg = ctx.createLinearGradient(0, y + cs * .12, 0, y + cs * .9);
-        rg.addColorStop(0, `rgba(${wr},${wg},${wb},${a})`); rg.addColorStop(1, `rgba(${wr * .45 | 0},${wg * .4 | 0},${wb * .35 | 0},${a})`);
+        rg.addColorStop(0, `rgba(${wr},${wg},${wb},${a})`); rg.addColorStop(1, `rgba(${wr * .7 | 0},${wg * .66 | 0},${wb * .6 | 0},${a})`);
         ctx.fillStyle = rg; ctx.fillRect(x + cs * .06, y + cs * .12, cs * .88, cs * .78);
         ctx.fillStyle = `rgba(255,246,225,${a})`; ctx.fillRect(x + cs * (.2 + r() * .3), y + cs * .14, cs * .3, cs * .035);   // luminária
       }
       // móveis e pessoas em silhueta
-      g.fillStyle = 'rgba(40,30,22,.75)'; e.fillStyle = '#120c06';
-      for (let i = 0, n = 1 + (r() * 3 | 0); i < n; i++) { const fx = x + cs * (.1 + r() * .7), fw = cs * (.08 + r() * .18), fh = cs * (.08 + r() * .22); g.fillRect(fx, y + cs * .9 - fh, fw, fh); e.fillRect(fx, y + cs * .9 - fh, fw, fh); }
-    } else if (r() > .5) { g.fillStyle = 'rgba(70,64,58,.5)'; g.fillRect(x + cs * .06, y + cs * .5, cs * .88, cs * .4); }
+      g.fillStyle = 'rgba(70,60,52,.6)'; e.fillStyle = '#3a2c1e';
+      for (let i = 0, n = r() * 2.2 | 0; i < n; i++) { const fx = x + cs * (.1 + r() * .7), fw = cs * (.08 + r() * .18), fh = cs * (.08 + r() * .22); g.fillRect(fx, y + cs * .9 - fh, fw, fh); e.fillRect(fx, y + cs * .9 - fh, fw, fh); }
+    }
     // cortina em parte dos vãos
-    if (r() > .55) { const cw = cs * (.15 + r() * .3), left = r() > .5; g.fillStyle = lit ? 'rgba(240,226,204,.85)' : 'rgba(200,196,188,.8)'; g.fillRect(left ? x + cs * .06 : x + cs * .94 - cw, y + cs * .12, cw, cs * .78); if (lit) { e.fillStyle = 'rgba(150,110,70,1)'; e.fillRect(left ? x + cs * .06 : x + cs * .94 - cw, y + cs * .12, cw, cs * .78); } }
+    if (r() > .7) { const cw = cs * (.15 + r() * .3), left = r() > .5; g.fillStyle = lit ? 'rgba(240,226,204,.85)' : 'rgba(200,196,188,.8)'; g.fillRect(left ? x + cs * .06 : x + cs * .94 - cw, y + cs * .12, cw, cs * .78); if (lit) { e.fillStyle = 'rgba(150,110,70,1)'; e.fillRect(left ? x + cs * .06 : x + cs * .94 - cw, y + cs * .12, cw, cs * .78); } }
     // reflexo diagonal
-    g.fillStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.moveTo(x + cs * .2, y + cs * .12); g.lineTo(x + cs * .45, y + cs * .12); g.lineTo(x + cs * .15, y + cs * .9); g.lineTo(x + cs * .06, y + cs * .9); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.moveTo(x + cs * .2, y + cs * .12); g.lineTo(x + cs * .45, y + cs * .12); g.lineTo(x + cs * .15, y + cs * .9); g.lineTo(x + cs * .06, y + cs * .9); g.fill();
     // caixilho de alumínio e testeira da laje
     g.fillStyle = '#3a3d41'; g.fillRect(x, y, cs * .05, cs); g.fillRect(x + cs * .5 - 1, y + cs * .12, 2, cs * .78);
-    g.fillStyle = '#e9e5de'; g.fillRect(x, y, cs, cs * .1); g.fillStyle = '#b9b4ac'; g.fillRect(x, y + cs * .1, cs, cs * .025);
+    g.fillStyle = '#3a3d41'; g.fillRect(x, y, cs, cs * .04);
     g.fillStyle = '#2e3135'; g.fillRect(x, y + cs * .9, cs, cs * .03);
   }
   const mk = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };

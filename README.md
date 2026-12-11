@@ -44,3 +44,14 @@ pachira_aquatica_01, calathea_orbifolia_01, anthurium_botany_01, fern_02, shrub_
 Carregam **depois** que a página aparece; no nível `low` (celular) não carregam. `?plants=0` desliga.
 Hoje vêm do CDN do Poly Haven. Para hospedar junto com o site, baixe os arquivos para
 `assets/models/<id>/` (mantendo `<id>_1k.gltf`, o `.bin` e a pasta `textures/`) e troque `PLANT_BASE` em `js/world/realplants.js` para `'assets/models/'`.
+
+## Maquetes "de render" e iluminação dos projetos
+
+- `js/world/models.js` — as 6 maquetes (lajes, vidro por pavimento, guarda-corpos, brises, pilotis).
+- `js/engine/pbr.js` — materiais PBR com texturas CC0 do Poly Haven (cor + normal + AO/rugosidade, 1k):
+  `white_plaster_02` (reboco), `fine_grained_wood` (madeira), `concrete_wall_008` (concreto). ~3,8 MB,
+  baixados **depois** que a página aparece; no nível baixo só a cor (~1,4 MB). Para hospedar no próprio site,
+  troque `API`/URLs em `pbr.js` por arquivos em `assets/textures/`.
+- `js/engine/textures.js → facadeTex()` — vidro de fachada procedural (caixilhos, reflexo, ambientes acesos).
+- `js/world/showlights.js` — um spot por projeto (cor/temperatura em `LOOK`), luminária pendurada, cone de luz.
+  Alto: com sombra estática · médio: sem sombra · baixo: só cone/luminária.

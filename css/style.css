@@ -9,7 +9,7 @@
   --ease:cubic-bezier(.22,.8,.24,1);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overflow:hidden;background:#2b241d;color:var(--txt);
+html,body{height:100%;overflow:hidden;background:#000;color:var(--txt);
   font-family:Manrope,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 a{color:inherit;text-decoration:none}
@@ -177,7 +177,7 @@ form.contact input,form.contact textarea{font:inherit;color:#fff;background:rgba
 form.contact ::placeholder{color:rgba(255,255,255,.6)}
 
 /* ---------- loader ---------- */
-#loader{position:fixed;inset:0;z-index:100;background:#2b241d;display:grid;place-items:center;transition:opacity .9s var(--ease),visibility .9s}
+#loader{position:fixed;inset:0;z-index:100;background:#000;color:#fff;display:grid;place-items:center;transition:opacity .9s var(--ease),visibility .9s}
 #loader.done{opacity:0;visibility:hidden}
 #loader .logo{align-items:center}
 #loader .pb{width:160px;height:1.5px;background:rgba(255,255,255,.2);margin:26px auto 0;overflow:hidden}

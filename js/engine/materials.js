@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { glowRingTex, blobTex } from './textures.js';
+import { glowRingTex, blobTex, facadeTex } from './textures.js';
+import { createPBRMaterials } from './pbr.js';
 
 export const U = { time: { value: 0 } };
 export const FOLIAGE_U = {
@@ -82,6 +83,11 @@ export function createMaterials(T, atlas, tier) {
     stem: new THREE.LineBasicMaterial({ color: 0x3f5a2a }),
     foliage: foliageMaterial(atlas, tier.msaa > 0),
     foliageDepth: foliageDepth(atlas),
+    // maquetes "de render"
+    ...createPBRMaterials(tier),
+    mqRail: new THREE.MeshStandardMaterial({ color: 0xcfe4ea, roughness: .05, metalness: .2, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide }),
   };
+  const fac = facadeTex(tier.name === 'low' ? 256 : 512);
+  M.mqGlass = new THREE.MeshStandardMaterial({ map: fac.map, emissiveMap: fac.emissive, emissive: 0xffffff, emissiveIntensity: .7, roughness: .07, metalness: .25, envMapIntensity: 1.5 });
   return M;
 }
