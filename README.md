@@ -16,9 +16,9 @@ Forçar qualidade: `?q=low`, `?q=medium` ou `?q=high`.
 | Tamanho do salão, colunas, claraboias | `js/world/layout.js`          |
 | Arquitetura (piso, mezanino, parede)  | `js/world/architecture.js`    |
 | Maquetes dos pedestais                | `js/world/models.js`          |
-| Plantas procedurais (palmeiras, jiboias)  | `js/world/vegetation.js` |
 | Fundo externo (foto 360° desfocada, Poly Haven CC0 `pretoria_gardens`) | `assets/sky-garden.webp` + céu em `js/world/architecture.js` |
-| Plantas fotorrealistas (Poly Haven)   | `js/world/realplants.js`      |
+| Jiboias pendentes (procedurais)      | `js/world/vines.js` |
+| Plantas (modelos 3D em `assets/models`) | `js/world/realplants.js` + posições em `architecture.js` / `models.js` |
 | Materiais / shader da folhagem        | `js/engine/materials.js`      |
 | Texturas procedurais                  | `js/engine/texgen.js`         |
 | Níveis de qualidade                   | `js/engine/quality.js`        |
@@ -30,21 +30,30 @@ Forçar qualidade: `?q=low`, `?q=medium` ou `?q=high`.
 ## Estratégia de otimização
 
 - **Geometria fundida por material**: toda a arquitetura estática vira poucas malhas (poucas chamadas de desenho).
-- **Vegetação instanciada** em blocos espaciais de 14 m: o que está fora da tela não é desenhado, e os blocos distantes mostram menos folhas (LOD).
+- **Plantas instanciadas**: cada variação de cada modelo é desenhada numa única chamada, não importa quantas cópias.
 - **Sombra calculada uma vez** (cena estática); só é refeita ao trocar a luz.
 - **Luz rebatida (GI aproximada)** capturada uma vez a partir da própria cena.
 - **Texturas geradas num Web Worker**, sem download e sem travar a página.
-- **3 níveis de qualidade** pelo hardware + **resolução adaptativa** pelo FPS; se ficar lento, desliga o reflexo e o pós-processamento em etapas.
+- **3 níveis de qualidade** (alta/média/baixa): na 1ª visita escolhido pelo hardware; o visitante troca no botão de qualidade (fica salvo no navegador). A qualidade não muda sozinha durante a visita.
 - Pausa a renderização quando a aba fica oculta; shaders pré-compilados antes de mostrar.
 - `modulepreload` de todos os módulos (download em paralelo) e imagens em WebP com carregamento sob demanda.
 
-## Plantas fotorrealistas
+## Plantas
 
-Modelos escaneados do [Poly Haven](https://polyhaven.com) (licença CC0, uso livre inclusive comercial):
-pachira_aquatica_01, calathea_orbifolia_01, anthurium_botany_01, fern_02, shrub_03 (texturas 1k, ~12,5 MB no total).
-Carregam **depois** que a página aparece; no nível `low` (celular) não carregam. `?plants=0` desliga.
-Hoje vêm do CDN do Poly Haven. Para hospedar junto com o site, baixe os arquivos para
-`assets/models/<id>/` (mantendo `<id>_1k.gltf`, o `.bin` e a pasta `textures/`) e troque `PLANT_BASE` em `js/world/realplants.js` para `'assets/models/'`.
+Todas as plantas são modelos 3D escaneados do [Poly Haven](https://polyhaven.com) (licença CC0, uso livre inclusive comercial),
+hospedados no próprio site em `assets/models/` (texturas 1k, ~13 MB no total). A única vegetação gerada pelo código são as jiboias pendentes (`js/world/vines.js`).
+
+| Pasta                        | Modelo                  | Onde aparece |
+|------------------------------|-------------------------|--------------|
+| `assets/models/pachira/`     | pachira_aquatica_01     | árvores dos canteiros, jardim central e vasos do mezanino |
+| `assets/models/calathea/`    | calathea_orbifolia_01   | borda do lago, canteiros, jardineira do mezanino, miniaturas das maquetes |
+| `assets/models/anturio/`     | anthurium_botany_01     | borda do lago, canteiros, jardineira do mezanino |
+| `assets/models/samambaia/`   | fern_02                 | canteiros, borda do lago, sacadas das maquetes |
+| `assets/models/arbusto/`     | shrub_03                | jardineira do mezanino |
+
+Carregam **depois** que a página aparece, em **qualquer aparelho**. No nível `low` (celular / sem placa de vídeo)
+são usadas só as variações mais leves de cada modelo. O Poly Haven não tem palmeira (trocada por pachira) nem jiboia (continua procedural). Para adicionar outro modelo: pasta nova em `assets/models/`
+e uma linha em `LIB` (`js/world/realplants.js`).
 
 ## Maquetes "de render" e iluminação dos projetos
 

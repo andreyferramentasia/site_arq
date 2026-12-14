@@ -1,4 +1,6 @@
-// Níveis de qualidade. O nível é escolhido pelo hardware e pode ser forçado na URL: ?q=low|medium|high
+// Níveis de qualidade. Na 1ª visita o nível é escolhido pelo hardware; depois vale o que o visitante
+// escolheu no botão de qualidade (salvo no navegador). Também pode ser forçado na URL: ?q=low|medium|high.
+// A qualidade NÃO muda sozinha durante a visita.
 export const isTouch = matchMedia('(pointer:coarse)').matches;
 export const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -10,7 +12,7 @@ export const TIERS = {
 };
 
 export function detectTier(gl) {
-  const forced = new URLSearchParams(location.search).get('q');
+  const forced = new URLSearchParams(location.search).get('q') || savedQuality();
   if (forced && TIERS[forced]) return TIERS[forced];
   let gpu = '';
   try { const ext = gl.getExtension('WEBGL_debug_renderer_info'); if (ext) gpu = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)); } catch (e) { /* sem info */ }
@@ -19,4 +21,14 @@ export function detectTier(gl) {
   if (isTouch || small || cores <= 4 || /swiftshader|llvmpipe|software|mali|adreno [1-5]/i.test(gpu)) return TIERS.low;
   if (/intel|uhd|iris|apple m1(?! (pro|max))/i.test(gpu) || cores <= 6) return TIERS.medium;
   return TIERS.high;
+}
+
+const KEY = 'castro-qualidade';
+export function savedQuality() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+/** Salva a escolha do visitante e recarrega a página (sombra, antisserrilhado e plantas são montados na abertura). */
+export function setQuality(name) {
+  if (!TIERS[name]) return;
+  try { localStorage.setItem(KEY, name); } catch (e) { /* navegação privada: vale só nesta visita via URL */ }
+  const u = new URL(location.href); u.searchParams.delete('q'); if (savedQuality() !== name) u.searchParams.set('q', name);
+  location.replace(u);
 }

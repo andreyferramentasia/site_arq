@@ -6,7 +6,7 @@ export async function proceduralTextures(tier, anisotropy) {
   const T = tier.tex;
   const jobs = [
     ['floor', T], ['floorRough', T], ['plasterCol', 512], ['plasterRough', 512], ['plasterBump', 512],
-    ['grass', 512], ['soil', 256], ['waterNormal', 512], ['bark', 256], ['windows', 128],
+    ['grass', 512], ['soil', 256], ['waterNormal', 512], ['windows', 128],
   ].map(([name, N]) => ({ name, N }));
   let results;
   try {
@@ -53,6 +53,7 @@ export const blobTex = () => canvasTex(128, 128, g => {
   gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(.45, 'rgba(0,0,0,.4)'); gr.addColorStop(.75, 'rgba(0,0,0,.12)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
 });
+
 
 /* ------------------------------------------------------------------
    Atlas de folhas 2x2 (desenho vetorial com nervuras e variação):

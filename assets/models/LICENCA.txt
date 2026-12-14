@@ -1,0 +1,8 @@
+Modelos 3D de plantas: Poly Haven (https://polyhaven.com)
+Licença: CC0 1.0 (domínio público) - uso livre, inclusive comercial, sem necessidade de crédito.
+
+pachira/    pachira_aquatica_01   https://polyhaven.com/a/pachira_aquatica_01
+calathea/   calathea_orbifolia_01 https://polyhaven.com/a/calathea_orbifolia_01
+anturio/    anthurium_botany_01   https://polyhaven.com/a/anthurium_botany_01
+samambaia/  fern_02               https://polyhaven.com/a/fern_02
+arbusto/    shrub_03              https://polyhaven.com/a/shrub_03

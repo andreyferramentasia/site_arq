@@ -42,10 +42,10 @@
 <link rel="modulepreload" href="js/engine/materials.js">
 <link rel="modulepreload" href="js/world/builder.js">
 <link rel="modulepreload" href="js/world/layout.js">
-<link rel="modulepreload" href="js/world/vegetation.js">
 <link rel="modulepreload" href="js/world/architecture.js">
 <link rel="modulepreload" href="js/world/models.js">
 <link rel="modulepreload" href="js/world/realplants.js">
+<link rel="modulepreload" href="js/world/vines.js">
 <link rel="modulepreload" href="js/world/showlights.js">
 <link rel="modulepreload" href="js/engine/pbr.js">
 </head>
@@ -101,6 +101,16 @@
     <div class="h"><svg width="40" height="34" viewBox="0 0 40 34" fill="none" stroke="#fff" stroke-width="1.6"><rect x="3" y="7" width="34" height="20" rx="4"/><text x="20" y="21" fill="#fff" stroke="none" font-size="9" font-weight="700" text-anchor="middle" font-family="Manrope,sans-serif">ESC</text></svg>Menu</div>
   </div>
   <div class="tools">
+    <div class="qwrap">
+      <button class="ibtn" id="bQual" aria-label="Qualidade gráfica" title="Qualidade gráfica" aria-haspopup="true" aria-expanded="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+      <div class="qmenu glass" id="qmenu" role="menu" hidden>
+        <span class="qt">Qualidade gráfica</span>
+        <button role="menuitemradio" data-q="high">Alta <small>sombras e reflexos completos</small></button>
+        <button role="menuitemradio" data-q="medium">Média <small>equilíbrio</small></button>
+        <button role="menuitemradio" data-q="low">Baixa <small>celular e notebook sem placa de vídeo</small></button>
+      </div>
+    </div>
     <button class="ibtn" id="bSun" aria-label="Alternar iluminação" title="Iluminação">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg></button>
     <button class="ibtn" id="bSound" aria-label="Som ambiente" title="Som ambiente">

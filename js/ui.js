@@ -1,5 +1,6 @@
 // Interface HTML: carrossel, card, painéis, menu, toast e botões. Não conhece o Three.js.
 import { PROJECTS, PANELS, CONTACT_EMAIL } from './data.js';
+import { setQuality } from './engine/quality.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const CLOSE = `<button class="x" aria-label="Fechar" data-closepanel><svg width="16" height="16" viewBox="0 0 18 18" stroke="#fff" stroke-width="1.8"><path d="M2 2l14 14M16 2L2 16"/></svg></button>`;
@@ -78,6 +79,15 @@ export function initUI(actions) {
   ui.toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 3600); };
 
   // ferramentas
+  // qualidade gráfica (escolha do visitante; recarrega a página para aplicar)
+  const qBtn = $('#bQual'), qMenu = $('#qmenu');
+  const qOpen = v => { qMenu.hidden = !v; qBtn.setAttribute('aria-expanded', v); qBtn.classList.toggle('on', v); document.body.classList.toggle('qopen', v); };
+  qBtn.onclick = e => { e.stopPropagation(); qOpen(qMenu.hidden); };
+  qMenu.onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; if (b.classList.contains('on')) return qOpen(false);
+    ui.toast('Aplicando qualidade ' + b.firstChild.textContent.trim().toLowerCase() + '…'); setQuality(b.dataset.q); };
+  document.addEventListener('click', e => { if (!qMenu.hidden && !e.target.closest('.qwrap')) qOpen(false); });
+  ui.setQuality = name => qMenu.querySelectorAll('[data-q]').forEach(b => { const on = b.dataset.q === name; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+
   $('#bSun').onclick = () => ui.toast(actions.toggleSun() === 'day' ? 'Luz do dia' : 'Fim de tarde');
   $('#bSound').onclick = () => $('#bSound').classList.toggle('on', actions.toggleSound());
   $('#bFull').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };

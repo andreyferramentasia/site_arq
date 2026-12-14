@@ -7,11 +7,11 @@ import { createMaterials, U, FOLIAGE_U } from './engine/materials.js';
 import { loadPBR, PBR_SETS } from './engine/pbr.js';
 import { isTouch } from './engine/quality.js';
 import { Buckets } from './world/builder.js';
-import { Foliage } from './world/vegetation.js';
 import { buildArchitecture, buildBlobs, poolCurve } from './world/architecture.js';
 import { buildModels } from './world/models.js';
 import { buildShowLights } from './world/showlights.js';
 import { RealPlants } from './world/realplants.js';
+import { Vines } from './world/vines.js';
 import { CameraRig } from './controls.js';
 import { Hotspots, Minimap } from './overlay.js';
 import { initUI } from './ui.js';
@@ -40,6 +40,7 @@ let renderer, tier;
 try { ({ renderer, tier } = createRenderer(canvas)); }
 catch (err) { canvas.remove(); ui.ready(); ui.showCard(0); throw err; }
 if (tier.name === 'low') body.classList.add('lowfx');
+ui.setQuality(tier.name);
 const ANI = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
 const scene = new THREE.Scene();
@@ -59,31 +60,24 @@ scene.add(hemi, sun, sun.target);
 
 /* ---------- construção ---------- */
 const texturesP = proceduralTextures(tier, ANI);              // worker em paralelo
-const atlas = leafAtlas(tier.tex);                            // canvas (rápido)
+const atlas = leafAtlas(tier.tex);                            // folha-coração das jiboias
 const T = await texturesP;
 const M = createMaterials(T, atlas, tier);
-const B = new Buckets(), F = new Foliage(tier.foliage), OBST = [], BLOBS = [];
-// plantas fotorrealistas: só nos níveis médio/alto (no celular economiza ~12 MB); ?plants=0 desliga
-const P = tier.name !== 'low' && new URLSearchParams(location.search).get('plants') !== '0' ? new RealPlants(scene) : null;
-const arch = buildArchitecture({ scene, B, M, F, P, tier, OBST, BLOBS, projectImg: PROJECTS[0].img });
+const B = new Buckets(), V = new Vines(tier.foliage), OBST = [], BLOBS = [];
+// todas as plantas são modelos reais (assets/models), em qualquer aparelho; o nível só muda a quantidade
+const P = new RealPlants(scene, { light: tier.name === 'low' });
+const arch = buildArchitecture({ scene, B, M, P, V, tier, OBST, BLOBS, projectImg: PROJECTS[0].img });
 for (const [k, [, s]] of Object.entries(PBR_SETS)) B.uvWorld[k] = s;   // textura PBR em escala de mundo
-const picks = buildModels({ scene, B, M, F, projects: PROJECTS, OBST, BLOBS });
+const picks = buildModels({ scene, B, M, P, projects: PROJECTS, OBST, BLOBS });
 const show = buildShowLights({ scene, B, projects: PROJECTS, tier });
 B.build(scene, M, { noShadow: ['glow', 'down', 'mqRail'], noCast: ['soil', 'lawn'] });
-F.build(scene, M);
+V.build(scene, M);
 buildBlobs(scene, M, BLOBS);
 scene.updateMatrixWorld(true);
 scene.traverse(o => { if (o.isMesh || o.isLineSegments) o.matrixAutoUpdate = false; });   // cena estática
 
 const pipe = new Pipeline(renderer, scene, camera, tier);
 if (arch.mirror) { pipe.mirror = arch.mirror; pipe.resize(); }
-let foliageLOD = 1;
-pipe.onDegrade = () => {   // FPS muito baixo: desliga o que mais pesa, em etapas
-  if (arch.mirror?.visible) { arch.mirror.visible = false; for (const m of [M.floor, M.water]) { m.transparent = false; m.opacity = 1; m.needsUpdate = true; } }
-  else if (pipe.useComposer) pipe.useComposer = false;
-  else foliageLOD = .6;
-  body.classList.add('lowfx');
-};
 
 /* ---------- luz do sol (2 ambientações) ---------- */
 const SUN = {
@@ -96,7 +90,7 @@ function applySun() {
   sun.position.set(...s.pos); sun.color.set(s.color); sun.intensity = s.i;
   hemi.intensity = s.hemi; renderer.toneMappingExposure = s.exp; scene.fog.color.set(s.fog);
   sun.updateMatrixWorld(); sun.shadow.camera.updateProjectionMatrix();
-  F.fullForShadow(); renderer.shadowMap.needsUpdate = true;
+  renderer.shadowMap.needsUpdate = true;
   FOLIAGE_U.uSunCol.value.copy(sun.color).multiplyScalar(s.i * .4);
 }
 /** "Luz rebatida": captura o próprio salão como ambiente (GI aproximada, 1x por mudança de luz). */
@@ -128,7 +122,6 @@ minimap = new Minimap($('#minimap'), { projects: PROJECTS, poolCurve, onProject:
 
 /* ---------- loop ---------- */
 const clock = new THREE.Clock(), sunDir = new V3();
-let lodT = 0;
 function frame() {
   const raw = clock.getDelta(), dt = Math.min(raw, .05);
   U.time.value += dt;
@@ -137,14 +130,12 @@ function frame() {
   rig.update(dt);
   sunDir.copy(sun.position).sub(sun.target.position).normalize().transformDirection(camera.matrixWorldInverse);
   FOLIAGE_U.uSunDir.value.copy(sunDir);
-  if ((lodT -= dt) <= 0) { F.updateLOD(camera.position, foliageLOD * (tier.name === 'low' ? .75 : 1)); lodT = .25; }
   hotspots.update(camera);
   minimap.update(rig.C.pos, rig.C.yaw);
   pipe.render();
-  pipe.adapt(raw);
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) renderer.setAnimationLoop(null); else { clock.getDelta(); pipe.resetAdapt(); renderer.setAnimationLoop(frame); }
+  if (document.hidden) renderer.setAnimationLoop(null); else { clock.getDelta(); renderer.setAnimationLoop(frame); }
 });
 
 // pré-compila os shaders (sem travadas), faz 1 quadro, calcula a luz rebatida e mostra
@@ -154,7 +145,7 @@ frame();
 bounce();
 renderer.setAnimationLoop(frame);
 requestAnimationFrame(() => { ui.ready(); setTimeout(() => ui.showCard(0), 900); });
-// depois que a página apareceu: baixa as plantas reais, refaz a sombra e a luz rebatida
+// depois que a página apareceu: carrega as plantas (assets/models), refaz a sombra e a luz rebatida
 loadPBR(M, tier, ANI).then(ok => { if (ok) { pipe.render(); bounce(); } });
-P?.load().then(ok => { if (!ok) return; F.fullForShadow(); renderer.shadowMap.needsUpdate = true; renderer.compileAsync?.(scene, camera).finally(() => { pipe.render(); bounce(); }); });
-window.__castro = { renderer, scene, tier, pipe, rig, F, M, P, show };   // útil para depurar no console
+P.load().then(ok => { if (!ok) return; renderer.shadowMap.needsUpdate = true; renderer.compileAsync?.(scene, camera).finally(() => { pipe.render(); bounce(); }); });
+window.__castro = { renderer, scene, tier, pipe, rig, M, P, V, show };   // útil para depurar no console

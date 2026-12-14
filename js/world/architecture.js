@@ -24,8 +24,8 @@ function poolSide(extra, ext, sign, N = 160) {
 const poolOutline = (extra, ext) => [...poolSide(extra, ext, 1), ...poolSide(extra, ext, -1).reverse()];
 const toV2 = pts => pts.map(p => new THREE.Vector2(p.x, -p.z));   // (x,z) do mundo → shape deitado
 
-export function buildArchitecture({ scene, B, M, F, P, tier, OBST, BLOBS, projectImg }) {
-  // P = plantas reais (Poly Haven) quando disponível; senão, vegetação procedural
+export function buildArchitecture({ scene, B, M, P, V, tier, OBST, BLOBS, projectImg }) {
+  // P = plantas reais (modelos em assets/models)
   const out = {};
 
   /* ---------- piso + lago ---------- */
@@ -45,8 +45,7 @@ export function buildArchitecture({ scene, B, M, F, P, tier, OBST, BLOBS, projec
   for (let t = .03; t < .97; t += .04 / Math.max(.5, tier.foliage)) {       // plantas na borda do lago
     const p = poolCurve.getPointAt(t), tg = poolCurve.getTangentAt(t), s = rnd() < .5 ? 1 : -1, n = new V3(-tg.z * s, 0, tg.x * s), o = poolOff(t) + .1;
     const px = p.x + n.x * o, pz = p.z + n.z * o;
-    if (P) { const k = rnd(); if (k < .4) P.add('calathea', px, .3, pz, R(2.6, 3.4)); else if (k < .7) P.add('fern', px, .3, pz, R(3, 3.8)); else P.add('anthurium', px, .3, pz, R(2.4, 3.2)); }
-    else if (rnd() < .3) F.fern(px, pz, .3, R(.8, 1.2), 7); else F.tropical(px, pz, .3, R(.7, 1.1), 12);
+    const k = rnd(); if (k < .4) P.add('calathea', px, .3, pz, R(2.6, 3.4)); else if (k < .7) P.add('fern', px, .3, pz, R(3, 3.8)); else P.add('anthurium', px, .3, pz, R(2.4, 3.2));
   }
   if (tier.mirror) {   // reflexo real no piso polido e na água (só em máquinas fortes)
     const m = new Reflector(new THREE.PlaneGeometry(2 * RAD, 2 * RAD), { textureWidth: 512, textureHeight: 512, color: 0x8f8a84, clipBias: .003 });
@@ -80,8 +79,8 @@ export function buildArchitecture({ scene, B, M, F, P, tier, OBST, BLOBS, projec
       lines.push(x + Math.cos(a) * Math.cos(v0) * r, H + .8 + Math.sin(v0) * r * .6, z + Math.sin(a) * Math.cos(v0) * r, x + Math.cos(a) * Math.cos(v1) * r, H + .8 + Math.sin(v1) * r * .6, z + Math.sin(a) * Math.cos(v1) * r); } }
     for (let j = 1; j <= 5; j++) { const v = j / 6 * PI / 2; for (let i = 0; i < 56; i++) { const a0 = i / 56 * PI * 2, a1 = (i + 1) / 56 * PI * 2;
       lines.push(x + Math.cos(a0) * Math.cos(v) * r, H + .8 + Math.sin(v) * r * .6, z + Math.sin(a0) * Math.cos(v) * r, x + Math.cos(a1) * Math.cos(v) * r, H + .8 + Math.sin(v) * r * .6, z + Math.sin(a1) * Math.cos(v) * r); } }
-    const strands = Math.round(r * 6 * Math.max(.5, tier.foliage));
-    for (let k = 0; k < strands; k++) { const a = R(0, PI * 2), rr = r - R(.05, .35); F.vine(x + Math.cos(a) * rr, H - .05, z + Math.sin(a) * rr, R(1.2, 5.5), .17); }
+    const strands = Math.round(r * 6 * Math.max(.5, tier.foliage));   // jiboias pendentes
+    for (let k = 0; k < strands; k++) { const a = R(0, PI * 2), rr = r - R(.05, .35); V.vine(x + Math.cos(a) * rr, H - .05, z + Math.sin(a) * rr, R(1.2, 5.5), .17); }
   }
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3));
     scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xf2ede6, transparent: true, opacity: .85 }))); }
@@ -96,23 +95,23 @@ export function buildArchitecture({ scene, B, M, F, P, tier, OBST, BLOBS, projec
   B.add('glow', new THREE.TorusGeometry(MZ_R + .05, .045, 5, 240).rotateX(PI / 2), mat(0, MZ_Y - MZ_T - .01, 0));
   const dl = new THREE.CircleGeometry(.11, 14).rotateX(PI / 2);
   for (const rr of [29.5, 33, 36.5, 40]) { const n = Math.round(PI * 2 * rr / 3.2); for (let i = 0; i < n; i++) { const a = (i + rr) / n * PI * 2; B.add('down', dl, mat(Math.cos(a) * rr, MZ_Y - MZ_T - .006, Math.sin(a) * rr)); } }
-  const supN = 28, supR = MZ_R + 3.5;
+  const supN = 14, supR = MZ_R + 3.5;
   for (let i = 0; i < supN; i++) { const a = (i + .5) / supN * PI * 2, x = Math.cos(a) * supR, z = Math.sin(a) * supR;
-    B.add('white', new THREE.CylinderGeometry(.28, .3, MZ_Y - MZ_T, 20), mat(x, (MZ_Y - MZ_T) / 2, z)); OBST.push([x, z, .3]); BLOBS.push([x, z, .9, .8]); }
+    B.add('white', new THREE.CylinderGeometry(.14, .15, MZ_Y - MZ_T, 20), mat(x, (MZ_Y - MZ_T) / 2, z)); OBST.push([x, z, .18]); BLOBS.push([x, z, .5, .8]); }
   // jardineira contínua na borda do mezanino + plantas pendentes
   const trough = new THREE.Shape(); trough.absarc(0, 0, MZ_R + 1.3, 0, PI * 2, false);
   const th = new THREE.Path(); th.absarc(0, 0, MZ_R + .4, 0, PI * 2, true); trough.holes.push(th);
   B.add('white', extrudeUp(trough, .55, 96), mat(0, MZ_Y, 0));
   B.add('soil', new THREE.RingGeometry(MZ_R + .45, MZ_R + 1.25, 160, 1).rotateX(-PI / 2), mat(0, MZ_Y + .5, 0));
   const edgeN = Math.round(PI * 2 * MZ_R / 2.6);
-  for (let i = 0; i < edgeN; i++) { const a = i / edgeN * PI * 2 + R(-.03, .03), rr = MZ_R + .85;
-    if (rnd() < .25) F.fern(Math.cos(a) * rr, Math.sin(a) * rr, MZ_Y + .5, R(.7, 1), 6); else F.tropical(Math.cos(a) * rr, Math.sin(a) * rr, MZ_Y + .5, R(.6, .95), 9); }
-  const vineN = Math.round(PI * 2 * MZ_R / 1.5 * Math.max(.5, tier.foliage));
-  for (let i = 0; i < vineN; i++) { const a = i / vineN * PI * 2 + R(-.02, .02), rr = MZ_R - R(.05, .25); F.vine(Math.cos(a) * rr, MZ_Y + .35, Math.sin(a) * rr, R(1.2, 4.2), .15); }
+  for (let i = 0; i < edgeN; i++) { const a = i / edgeN * PI * 2 + R(-.03, .03), rr = MZ_R + .85, x = Math.cos(a) * rr, z = Math.sin(a) * rr, k = rnd();
+    if (k < .45) P.add('calathea', x, MZ_Y + .5, z, R(2.2, 2.8)); else if (k < .75) P.add('anthurium', x, MZ_Y + .5, z, R(2, 2.6)); else P.add('shrub', x, MZ_Y + .5, z, R(1.6, 2.1)); }
+  const vineN = Math.round(PI * 2 * MZ_R / 1.5 * Math.max(.5, tier.foliage));   // jiboias caindo do mezanino
+  for (let i = 0; i < vineN; i++) { const a = i / vineN * PI * 2 + R(-.02, .02), rr = MZ_R - R(.05, .25); V.vine(Math.cos(a) * rr, MZ_Y + .35, Math.sin(a) * rr, R(1.2, 4.2), .15); }
   for (let i = 0; i < 12; i++) {   // vasos com palmeiras e folhagens no mezanino
     const a = i / 12 * PI * 2 + .2, rr = R(32, 38), x = Math.cos(a) * rr, z = Math.sin(a) * rr;
     B.add('white', new THREE.CylinderGeometry(.75, .6, .8, 28), mat(x, MZ_Y + .4, z)); B.add('soil', new THREE.CircleGeometry(.7, 20).rotateX(-PI / 2), mat(x, MZ_Y + .79, z));
-    if (i % 2) F.palm(x, z, MZ_Y + .75, R(3.5, 5)); else if (P) P.add('pachira', x, MZ_Y + .78, z, R(1.4, 1.8)); else F.tropical(x, z, MZ_Y + .75, 1.3, 18);
+    P.add('pachira', x, MZ_Y + .78, z, i % 2 ? R(2, 2.4) : R(1.4, 1.8));
   }
 
   /* ---------- fachada de vidro ---------- */
@@ -189,18 +188,13 @@ export function buildArchitecture({ scene, B, M, F, P, tier, OBST, BLOBS, projec
   };
   for (const [x, z, r, s, type] of PLANTERS) {
     const y = planter(x, z, r);
-    if (P) {
-      const ring = (kind, n, rr, sc) => { for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + R(-.3, .3); P.add(kind, x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, sc * R(.85, 1.15)); } };
-      if (type === 'tree') { P.add('pachira', x, y, z, R(3, 3.6)); ring('fern', 4, r * .6, 3.4); ring('calathea', 3, r * .45, 3); }
-      else if (type === 'palm') { F.palm(x, z, y, R(5, 7)); ring('calathea', 3, r * .4, 3.2); ring('fern', 4, r * .65, 3.4); }
-      else { P.add('anthurium', x, y, z, s * 2.6); ring('anthurium', 2, r * .4, s * 2.2); ring('calathea', 4, r * .6, s * 2.2); ring('fern', 4, r * .75, 3.2); }
-    } else if (type === 'tree') { F.tree(x, z, y, R(6, 8), R(2, 2.6), 150); F.fern(x, z, y, 1, 8); }
-    else if (type === 'palm') { F.palm(x, z, y, R(5, 7)); F.tropical(x, z, y, s * .8, 14); }
-    else { F.tropical(x, z, y, s * 1.15, 34); F.fern(x + .3, z - .2, y, s * .8, 8); }
+    const ring = (kind, n, rr, sc) => { for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + R(-.3, .3); P.add(kind, x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, sc * R(.85, 1.15)); } };
+    if (type === 'tree') { P.add('pachira', x, y, z, R(3, 3.6)); ring('fern', 4, r * .6, 3.4); ring('calathea', 3, r * .45, 3); }
+    else if (type === 'palm') { P.add('pachira', x, y, z, R(2.6, 3.1)); ring('calathea', 3, r * .4, 3.2); ring('fern', 4, r * .65, 3.4); }
+    else { P.add('anthurium', x, y, z, s * 2.6); ring('anthurium', 2, r * .4, s * 2.2); ring('calathea', 4, r * .6, s * 2.2); ring('fern', 4, r * .75, 3.2); }
   }
   { const [x, z, r] = CENTRAL_GARDEN, y = planter(x, z, r, .55);
-    if (P) { P.add('pachira', x, y, z, 4.4, .6, 3); for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; P.add(i % 3 === 0 ? 'anthurium' : i % 2 ? 'calathea' : 'fern', x + Math.cos(a) * 1.75, y, z + Math.sin(a) * 1.75, R(2.8, 3.6)); } }
-    else { F.tree(x, z, y, 8.5, 3.2, 320); F.tropical(x + .4, z, y, 1.6, 30); F.fern(x - .8, z + .5, y, 1.2, 10); } }
+    P.add('pachira', x, y, z, 4.4, .6, 3); for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; P.add(i % 3 === 0 ? 'anthurium' : i % 2 ? 'calathea' : 'fern', x + Math.cos(a) * 1.75, y, z + Math.sin(a) * 1.75, R(2.8, 3.6)); } }
   for (const [x, z, ry] of PODS) {
     B.add('white', new THREE.SphereGeometry(1, 36, 18), mat(x, .42, z, 0, ry, 0, 1.15, .44, .95));
     B.add('white', new THREE.TorusGeometry(.8, .25, 16, 44).rotateX(PI / 2), mat(x, .72, z, 0, ry, 0, 1.1, 1, .9));

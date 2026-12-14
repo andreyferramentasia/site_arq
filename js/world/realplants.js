@@ -1,18 +1,19 @@
-// Plantas fotorrealistas escaneadas do Poly Haven (licença CC0: uso livre, inclusive comercial).
-// Carregadas DEPOIS que a página já apareceu (não atrasam a abertura) e desenhadas com instancing.
-// Para hospedar os arquivos no próprio site: baixe as pastas para assets/models/<id>/ e troque PLANT_BASE.
+// Plantas: modelos 3D escaneados do Poly Haven (licença CC0: uso livre, inclusive comercial),
+// hospedados no próprio site em assets/models/<pasta>/. (As jiboias pendentes ficam em vines.js.)
+// Carregam DEPOIS que a página aparece (não atrasam a abertura), em qualquer aparelho,
+// e são desenhadas com instancing (1 chamada de desenho por variação × material).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mat } from './builder.js';
 import { FOLIAGE_U } from '../engine/materials.js';
 
-export const PLANT_BASE = 'https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/';
-export const LIB = {
-  pachira: 'pachira_aquatica_01',     // árvore-da-fortuna (4 variações, até 1,9 m)
-  calathea: 'calathea_orbifolia_01',  // folhagem larga (5 variações)
-  anthurium: 'anthurium_botany_01',   // antúrio
-  fern: 'fern_02',                    // samambaia (4 variações)
-  shrub: 'shrub_03',                  // arbusto baixo (4 variações)
+export const PLANT_BASE = 'assets/models/';
+export const LIB = {   // tipo → pasta em assets/models e arquivo .gltf
+  pachira: ['pachira', 'pachira_aquatica_01'],       // árvore-da-fortuna (4 variações, até 1,9 m)
+  calathea: ['calathea', 'calathea_orbifolia_01'],   // folhagem larga (5 variações)
+  anthurium: ['anturio', 'anthurium_botany_01'],     // antúrio
+  fern: ['samambaia', 'fern_02'],                    // samambaia (4 variações)
+  shrub: ['arbusto', 'shrub_03'],                    // arbusto baixo (4 variações)
 };
 
 /** Translucidez nas folhas (luz atravessa quando o sol está atrás). */
@@ -29,24 +30,17 @@ function addTranslucency(m) {
 }
 
 export class RealPlants {
-  constructor(scene, base = PLANT_BASE) { this.scene = scene; this.base = base; this.slots = []; this.kinds = {}; this.meshes = []; this.seed = 1; }
-  /** Reserva um lugar: tipo, posição, escala, giro e (opcional) variação fixa. */
-  add(kind, x, y, z, scale = 1, ry = Math.random() * Math.PI * 2, variant = null) { this.slots.push({ kind, x, y, z, scale, ry, variant, seed: this.seed++ * 7919 }); }
+  /** light = usar só as variações mais leves de cada planta (celular / máquinas fracas). */
+  constructor(scene, { base = PLANT_BASE, light = false } = {}) { this.scene = scene; this.base = base; this.light = light; this.slots = []; this.kinds = {}; this.meshes = []; this.seed = 1; }
+  /** Reserva um lugar: tipo, posição, escala, giro, variação fixa (opcional) e inclinação (rx; PI = de cabeça para baixo). */
+  add(kind, x, y, z, scale = 1, ry = Math.random() * Math.PI * 2, variant = null, rx = 0) { this.slots.push({ kind, x, y, z, scale, ry, rx, variant, seed: this.seed++ * 7919 }); }
+  /** Igual a add, mas pela altura final em metros (miniaturas das maquetes). */
+  addH(kind, x, y, z, height, ry = Math.random() * Math.PI * 2) { this.slots.push({ kind, x, y, z, height, ry, rx: 0, variant: null, seed: this.seed++ * 7919 }); }
 
-  /** No CDN do Poly Haven as texturas ficam em outra pasta: a API diz o endereço real de cada arquivo. */
-  async _loader(id) {
-    const manager = new THREE.LoadingManager();
-    if (this.base === PLANT_BASE) {
-      const info = await (await fetch(`https://api.polyhaven.com/files/${id}`)).json();
-      const inc = info?.gltf?.['1k']?.gltf?.include || {};
-      manager.setURLModifier(url => { for (const k in inc) if (url.endsWith('/' + k)) return inc[k].url; return url; });
-    }
-    return new GLTFLoader(manager);
-  }
   async load() {
-    const kinds = [...new Set(this.slots.map(s => s.kind))];
+    const kinds = [...new Set(this.slots.map(s => s.kind))], loader = new GLTFLoader();
     const results = await Promise.allSettled(kinds.map(async k => {
-      const id = LIB[k], g = await (await this._loader(id)).loadAsync(`${this.base}${id}/${id}_1k.gltf`);
+      const [dir, file] = LIB[k], g = await loader.loadAsync(`${this.base}${dir}/${file}_1k.gltf`);
       this._prepare(k, g.scene); this._place(k);
     }));
     results.forEach((r, i) => { if (r.status === 'rejected') console.warn('[plantas] falhou:', kinds[i], r.reason); });
@@ -66,18 +60,22 @@ export class RealPlants {
       const box = new THREE.Box3(); meshes.forEach(o => box.expandByObject(o));
       const c = box.getCenter(new THREE.Vector3());
       const off = new THREE.Matrix4().makeTranslation(-c.x, -box.min.y, -c.z);   // base da planta na origem
-      return { height: box.max.y - box.min.y, parts: meshes.map(o => ({ geo: o.geometry, mat: o.material, local: off.clone().multiply(o.matrixWorld) })) };
+      const tris = meshes.reduce((a, o) => a + (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3, 0);
+      return { height: box.max.y - box.min.y, tris, parts: meshes.map(o => ({ geo: o.geometry, mat: o.material, local: off.clone().multiply(o.matrixWorld) })) };
     });
   }
   _place(kind) {
     const variants = this.kinds[kind];
     const slots = this.slots.filter(s => s.kind === kind);
+    // metade mais leve das variações: usada nas miniaturas e em todo o modo "light"
+    const all = variants.map((_, i) => i), light = [...all].sort((a, b) => variants[a].tris - variants[b].tris).slice(0, Math.ceil(all.length / 2));
+    const pick = s => s.variant != null ? s.variant % variants.length : ((this.light || s.height) ? light : all)[s.seed % (this.light || s.height ? light : all).length];
     variants.forEach((v, vi) => {
-      const mine = slots.filter(s => (s.variant ?? s.seed) % variants.length === vi);
+      const mine = slots.filter(s => pick(s) === vi);
       if (!mine.length) return;
       for (const part of v.parts) {
         const im = new THREE.InstancedMesh(part.geo, part.mat, mine.length);
-        mine.forEach((s, i) => im.setMatrixAt(i, mat(s.x, s.y, s.z, 0, s.ry, 0, s.scale, s.scale, s.scale).multiply(part.local)));
+        mine.forEach((s, i) => { const k = s.height ? s.height / v.height : s.scale; im.setMatrixAt(i, mat(s.x, s.y, s.z, s.rx, s.ry, 0, k, k, k).multiply(part.local)); });
         im.castShadow = im.receiveShadow = true;
         im.computeBoundingSphere();
         im.matrixAutoUpdate = false; im.updateMatrix();

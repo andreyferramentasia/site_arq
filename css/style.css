@@ -104,6 +104,15 @@ body.exploring .hero{opacity:0;transform:translateX(-30px);pointer-events:none}
 .ibtn{width:50px;height:50px;border-radius:50%;border:1.5px solid rgba(255,255,255,.8);display:grid;place-items:center;
   transition:background .3s,color .3s}
 .ibtn:hover,.ibtn.on{background:#fff;color:#2b241d}
+.qwrap{position:relative}
+.qmenu{position:absolute;right:-198px;bottom:calc(100% + 12px);min-width:230px;padding:10px;border-radius:16px;display:flex;flex-direction:column;gap:4px;z-index:30}
+.qmenu[hidden]{display:none}
+body.qopen .dock{z-index:20}
+.qmenu .qt{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;padding:4px 10px 6px}
+.qmenu button{text-align:left;padding:9px 12px;border-radius:10px;font:600 14px Manrope,sans-serif;color:#fff;display:flex;flex-direction:column;gap:2px;transition:background .2s}
+.qmenu button small{font-weight:400;font-size:11.5px;opacity:.75}
+.qmenu button:hover{background:rgba(255,255,255,.14)}
+.qmenu button.on{background:#fff;color:#2b241d}
 
 /* ---------- card de projeto ---------- */
 .card{position:fixed;right:var(--pad);bottom:244px;width:min(500px,calc(100vw - 2*var(--pad)));display:flex;gap:22px;padding:18px;
@@ -196,6 +205,7 @@ form.contact ::placeholder{color:rgba(255,255,255,.6)}
   .mapbox .info{display:none}
   #minimap{width:130px;height:90px}
   .tools .ibtn{width:42px;height:42px}
+  .qmenu{right:-174px}
   .card{bottom:220px;padding:12px;gap:14px;right:12px;left:12px;width:auto}
   .card .ph{width:110px}
   .card h3{font-size:17px}.card p{font-size:13px}

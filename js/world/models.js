@@ -61,7 +61,7 @@ function facadeUV(g, floorH, cw, polar = false) {
 }
 
 /** Pedestais iluminados + maquetes de cada projeto. Retorna as malhas de clique. */
-export function buildModels({ scene, B, M, F, projects, OBST, BLOBS }) {
+export function buildModels({ scene, B, M, P, projects, OBST, BLOBS }) {
   const halos = [];
   const box = (k, x, y, z, w, h, d, ry = 0) => B.add(k, new THREE.BoxGeometry(w, h, d), mat(x, y + h / 2, z, 0, ry, 0));
   /** volume de vidro com n pavimentos (altura total h) */
@@ -71,7 +71,7 @@ export function buildModels({ scene, B, M, F, projects, OBST, BLOBS }) {
   const rectPts = (w, d) => [new THREE.Vector2(-w / 2, -d / 2), new THREE.Vector2(w / 2, -d / 2), new THREE.Vector2(w / 2, d / 2), new THREE.Vector2(-w / 2, d / 2)];
   const greenery = (x, y, z, rx, rz, n, ry = 0) => {
     for (let j = 0; j < n; j++) { const a = R(0, PI * 2), c = Math.cos(ry), s = Math.sin(ry), lx = Math.cos(a) * rx, lz = Math.sin(a) * rz;
-      F.mini.push([mat(x + lx * c + lz * s, y, z - lx * s + lz * c, 0, R(0, 3), 0, R(.05, .08), R(.04, .06), R(.05, .08)), new THREE.Color().setHSL(R(.22, .3), R(.4, .6), R(.2, .32))]); }
+      P.addH('fern', x + lx * c + lz * s, y, z - lx * s + lz * c, R(.05, .08)); }
   };
   /** torre retangular: lajes brancas com sacada, vidro recuado, guarda-corpo e um painel de madeira */
   const tower = (x, y, z, w, d, floors, fh, ry = 0, wood = true) => {
@@ -162,7 +162,7 @@ export function buildModels({ scene, B, M, F, projects, OBST, BLOBS }) {
       const top = y + fl * fh;
       for (let i = 0; i < 40; i++) { const a = a0 + (a1 - a0) * i / 39; B.add('mqWood', new THREE.BoxGeometry(.5, .02, .025), mat(x + Math.cos(a) * 1.62, top + .22, z - Math.sin(a) * 1.62, 0, a, 0)); }
       for (let i = 0; i < 12; i++) { const a = a0 + (a1 - a0) * i / 11; box('mqWhite', x + Math.cos(a) * 1.62, top, z - Math.sin(a) * 1.62, .025, .22, .025); }
-      for (let i = 0; i < 30; i++) { const a = R(a0, a1), rr = R(1.45, 1.8); F.mini.push([mat(x + Math.cos(a) * rr, top, z - Math.sin(a) * rr, 0, R(0, 3), 0, R(.05, .08), R(.04, .06), R(.05, .08)), new THREE.Color().setHSL(R(.22, .3), R(.4, .6), R(.2, .32))]); }
+      for (let i = 0; i < 30; i++) { const a = R(a0, a1), rr = R(1.45, 1.8); P.addH('fern', x + Math.cos(a) * rr, top, z - Math.sin(a) * rr, R(.05, .08)); }
       return top + .3;
     },
     mall(x, y, z) {
@@ -175,7 +175,7 @@ export function buildModels({ scene, B, M, F, projects, OBST, BLOBS }) {
       const d = new THREE.Mesh(new THREE.SphereGeometry(2, 36, 10, 0, PI * 2, 0, PI / 2), M.glass); d.position.set(x, y + .6, z); d.scale.y = .45; scene.add(d);
       for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2; B.add('mqConc', new THREE.CylinderGeometry(.04, .06, .6, 10), mat(x + Math.cos(a) * 2.35, y + .3, z + Math.sin(a) * 2.35)); }
       for (let i = 0; i < 12; i++) { const a = i / 12 * PI; B.add('mqWhite', new THREE.TorusGeometry(2, .012, 4, 48, PI).rotateY(a).scale(1, .45, 1), mat(x, y + .6, z)); }   // costelas da cúpula
-      for (let i = 0; i < 9; i++) { const a = R(0, PI * 2), rr = R(0, .9); F.miniTree(x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, R(1.5, 2.2)); }
+      for (let i = 0; i < 9; i++) { const a = R(0, PI * 2), rr = R(0, .9); P.addH('calathea', x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, R(.22, .32)); }
       return y + 1.5;
     },
   };
@@ -189,7 +189,7 @@ export function buildModels({ scene, B, M, F, projects, OBST, BLOBS }) {
     B.add('lawn', new THREE.CircleGeometry(r - .1, 56).rotateX(-PI / 2), mat(p.x, 1.02, p.z));
     const Rh = (r + .15) / .8; halos.push(new THREE.RingGeometry(Rh * .62, Rh, 72, 1).rotateX(-PI / 2).translate(p.x, .012, p.z));
     OBST.push([p.x, p.z, r + .25]); BLOBS.push([p.x, p.z, r + 1.1, 1]);
-    for (let i = 0; i < Math.round(r * 10); i++) { const a = R(0, PI * 2), rr = R(r - .75, r - .3); F.miniTree(p.x + Math.cos(a) * rr, 1.02, p.z + Math.sin(a) * rr, R(.8, 1.35)); }
+    for (let i = 0; i < Math.round(r * 10); i++) { const a = R(0, PI * 2), rr = R(r - .75, r - .3); P.addH('calathea', p.x + Math.cos(a) * rr, 1.02, p.z + Math.sin(a) * rr, R(.16, .28)); }
     const topY = MODELS[p.model](p.x, 1.04, p.z, r);
     p.topY = topY; p.hotspotY = topY + .9;
     const pick = new THREE.Mesh(new THREE.CylinderGeometry(r, r, topY + .5, 12));

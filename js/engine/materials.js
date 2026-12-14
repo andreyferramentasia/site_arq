@@ -7,8 +7,9 @@ export const FOLIAGE_U = {
   uTime: U.time,
   uSunDir: { value: new THREE.Vector3(0, 1, 0) },   // direção do sol (espaço de câmera)
   uSunCol: { value: new THREE.Color(1, .9, .7) },
-  uSpread: { value: .62 },                          // quanto a normal "abre" a partir do centro da copa
+  uSpread: { value: .62 },                          // quanto a normal "abre" a partir do centro do cacho
 };
+
 
 const ATLAS_UV = `
 #ifdef USE_MAP
@@ -59,12 +60,12 @@ function foliageDepth(atlas) {
   return d;
 }
 
+
 export function createMaterials(T, atlas, tier) {
   const rep = (t, r) => { t.repeat.set(r, r); return t; };
   rep(T.floor, .25); rep(T.floorRough, .25);
   for (const k of ['plasterCol', 'plasterRough', 'plasterBump']) rep(T[k], .3);
   rep(T.grass, 3); rep(T.soil, 2); rep(T.waterNormal, .3);
-  T.bark.repeat.set(2, 1);
   const M = {
     white: new THREE.MeshStandardMaterial({ map: T.plasterCol, roughnessMap: T.plasterRough, roughness: 1, bumpMap: T.plasterBump, bumpScale: .9 }),
     floor: new THREE.MeshStandardMaterial({ map: T.floor, roughnessMap: T.floorRough, roughness: 1, color: 0xeee6da, transparent: tier.mirror, opacity: tier.mirror ? .8 : 1 }),
@@ -75,14 +76,12 @@ export function createMaterials(T, atlas, tier) {
     lawn: new THREE.MeshStandardMaterial({ map: T.grass, roughness: .95 }),
     soil: new THREE.MeshStandardMaterial({ map: T.soil, roughness: 1 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x24211e, roughness: .35 }),
-    trunk: new THREE.MeshStandardMaterial({ map: T.bark, roughness: .92 }),
-    mini: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, flatShading: true }),
-    glass: new THREE.MeshStandardMaterial({ color: 0xd8ecf7, roughness: .04, metalness: .1, transparent: true, opacity: .14, depthWrite: false, side: THREE.DoubleSide }),
-    halo: new THREE.MeshBasicMaterial({ map: glowRingTex(), color: new THREE.Color(.75, .48, .24), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
-    blob: new THREE.MeshBasicMaterial({ map: blobTex(), color: 0x2a2118, transparent: true, depthWrite: false, opacity: .9 }),
     stem: new THREE.LineBasicMaterial({ color: 0x3f5a2a }),
     foliage: foliageMaterial(atlas, tier.msaa > 0),
     foliageDepth: foliageDepth(atlas),
+    glass: new THREE.MeshStandardMaterial({ color: 0xd8ecf7, roughness: .04, metalness: .1, transparent: true, opacity: .14, depthWrite: false, side: THREE.DoubleSide }),
+    halo: new THREE.MeshBasicMaterial({ map: glowRingTex(), color: new THREE.Color(.75, .48, .24), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+    blob: new THREE.MeshBasicMaterial({ map: blobTex(), color: 0x2a2118, transparent: true, depthWrite: false, opacity: .9 }),
     // maquetes "de render"
     ...createPBRMaterials(tier),
     mqRail: new THREE.MeshStandardMaterial({ color: 0xcfe4ea, roughness: .05, metalness: .2, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide }),

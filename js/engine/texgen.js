@@ -74,14 +74,6 @@ const JOBS = {
       return [(nx / l * .5 + .5) * 255, (ny / l * .5 + .5) * 255, (1 / l * .5 + .5) * 255];
     }) };
   },
-  // casca: estrias verticais + nós
-  bark(N) {
-    const a = noise(N, 8, 4, 51), b = noise(N, 32, 3, 53);
-    return { srgb: true, data: rgba(N, (x, y, i) => {
-      const u = x / N, s = .5 + .5 * Math.sin(u * Math.PI * 2 * 9 + a[i] * 11);
-      const k = .45 + s * .35 + (b[i] - .5) * .35; return [140 * k, 118 * k, 96 * k];
-    }) };
-  },
   // janelas das maquetes (vidro + algumas acesas)
   windows(N) {
     const r = mulberry(77), cells = 8, cs = N / cells, lit = [];
