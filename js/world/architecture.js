@@ -134,40 +134,51 @@ export function buildArchitecture({ scene, B, M, F, P, tier, OBST, BLOBS, projec
     scr.position.set(x, y, z); scr.rotation.y = ry; scene.add(scr);
     B.add('dark', new THREE.BoxGeometry(7.85, 4.55, .12), mat(x - Math.sin(ry) * .08, y, z - Math.cos(ry) * .08, 0, ry, 0));
   }
-  const logoMat = new THREE.MeshBasicMaterial({ transparent: true, color: 0x958a7e });
+  const logoMat = new THREE.MeshBasicMaterial({ transparent: true, color: 0x5a5148 });
   { const [x, y, z, ry] = onWall(PI / 2 + .17, WR - .2, 5.4); const lg = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), logoMat); lg.position.set(x, y, z); lg.rotation.y = ry; scene.add(lg); }
+  const logoImg = new Image();   // letreiro oficial (branco sobre transparente), tingido pela cor do material
   const drawLogo = () => {
     logoMat.map?.dispose();
     logoMat.map = canvasTex(1024, 512, g => {
-      g.fillStyle = '#fff'; g.textBaseline = 'middle';
-      g.font = '500 108px Manrope, sans-serif'; g.letterSpacing = '38px'; g.fillText('CASTRO', 70, 210);
-      g.font = '300 78px Manrope, sans-serif'; g.letterSpacing = '30px'; g.fillText('ARQUITETOS', 70, 330);
       g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.moveTo(70, 120); g.quadraticCurveTo(90, 60, 190, 40); g.stroke();
+      if (logoImg.complete && logoImg.naturalWidth) { const w = 900; g.drawImage(logoImg, 60, 165, w, w * logoImg.naturalHeight / logoImg.naturalWidth); }
     });
     logoMat.needsUpdate = true;
   };
-  drawLogo(); document.fonts?.ready.then(drawLogo);
+  logoImg.onload = drawLogo; logoImg.src = 'assets/logo-castro.png';
+  drawLogo();
   for (let k = 0; k < 70; k++) { const th = t0 + k / 69 * tl; OBST.push([cx + Math.sin(th) * (WR + .2), cz + Math.cos(th) * (WR + .2), .55]); }
 
-  /* ---------- céu (gradiente + nuvens) e jardim externo ---------- */
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 16), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 } },
+  /* ---------- céu e entorno: foto 360° desfocada (Poly Haven, CC0) ----------
+     Antes da foto carregar, mostra o gradiente procedural. As árvores de fora
+     vêm da própria foto, sem geometria. */
+  const skyU = { uTime: { value: 0 }, uTex: { value: null }, uMix: { value: 0 } };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 48, 24), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
     vertexShader: 'varying vec3 vP; void main(){ vP=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform float uTime; varying vec3 vP;
+    fragmentShader: `uniform float uTime, uMix; uniform sampler2D uTex; varying vec3 vP;
       float hs(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
       float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y); }
       float fb(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*ns(p); p*=2.03; a*=.5; } return s; }
       void main(){ float h=clamp(vP.y,0.,1.); vec3 c=mix(vec3(.84,.82,.77),vec3(.3,.53,.84),pow(h,.5));
-        vec2 uv=vP.xz/(vP.y+.18)*1.4+vec2(uTime*.006,0.);
-        float cl=smoothstep(.48,.8,fb(uv)); c=mix(c,vec3(.98,.96,.92),cl*.8*smoothstep(.02,.3,h));
+        if (uMix < 1.) { vec2 uv=vP.xz/(vP.y+.18)*1.4+vec2(uTime*.006,0.);
+          float cl=smoothstep(.48,.8,fb(uv)); c=mix(c,vec3(.98,.96,.92),cl*.8*smoothstep(.02,.3,h)); }
+        if (uMix > 0.) { vec3 d=normalize(vP);
+          vec2 e=vec2(atan(d.z,d.x)*.15915494+.5, asin(clamp(d.y,-1.,1.))*.31830989+.5);
+          c=mix(c,texture2D(uTex,e).rgb,uMix); }
         gl_FragColor=vec4(c,1.); }`,
   }));
   scene.add(sky); out.sky = sky;
+  new THREE.TextureLoader().load('assets/sky-garden.webp', t => {
+    t.colorSpace = THREE.NoColorSpace;          // o shader escreve a cor direto na tela
+    t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter;   // sem costura no 0°/360°
+    t.wrapS = THREE.RepeatWrapping;
+    skyU.uTex.value = t;
+    const t0 = performance.now(), fade = () => { skyU.uMix.value = Math.min(1, (performance.now() - t0) / 900); if (skyU.uMix.value < 1) requestAnimationFrame(fade); };
+    fade();
+  });
   const lawn = new THREE.Mesh(new THREE.RingGeometry(RAD + .2, 220, 96, 1).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: (() => { const t = M.lawn.map.clone(); t.repeat.set(110, 110); t.needsUpdate = true; return t; })(), roughness: 1 }));
   lawn.receiveShadow = true; scene.add(lawn);
-  const extN = Math.round(46 * Math.max(.45, tier.foliage));
-  for (let i = 0; i < extN; i++) { const a = R(0, PI * 2), d = R(RAD + 5, RAD + 30), x = Math.cos(a) * d, z = Math.sin(a) * d;
-    if (rnd() < .35) F.palm(x, z, 0, R(7, 11)); else F.tree(x, z, 0, R(8, 12), R(3, 4.2), 110); }
 
   /* ---------- paisagismo do térreo ---------- */
   const planter = (x, z, r, h = .5) => {

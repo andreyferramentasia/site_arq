@@ -16,7 +16,8 @@ Forçar qualidade: `?q=low`, `?q=medium` ou `?q=high`.
 | Tamanho do salão, colunas, claraboias | `js/world/layout.js`          |
 | Arquitetura (piso, mezanino, parede)  | `js/world/architecture.js`    |
 | Maquetes dos pedestais                | `js/world/models.js`          |
-| Plantas procedurais (palmeiras, jiboias, árvores externas) | `js/world/vegetation.js` |
+| Plantas procedurais (palmeiras, jiboias)  | `js/world/vegetation.js` |
+| Fundo externo (foto 360° desfocada, Poly Haven CC0 `pretoria_gardens`) | `assets/sky-garden.webp` + céu em `js/world/architecture.js` |
 | Plantas fotorrealistas (Poly Haven)   | `js/world/realplants.js`      |
 | Materiais / shader da folhagem        | `js/engine/materials.js`      |
 | Texturas procedurais                  | `js/engine/texgen.js`         |
