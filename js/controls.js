@@ -21,7 +21,7 @@ export class CameraRig {
     this.tour = { step: 0, t: 0, dolly: true };
     this.keys = {}; this.vel = new V3(); this.joy = { x: 0, y: 0 };
     this.par = { x: 0, y: 0, tx: 0, ty: 0 };
-    this.on = { mode() {}, step() {}, pick() {}, progress() {}, hint() {} };
+    this.on = { mode() {}, step() {}, pick() {}, progress() {}, hint() {}, arrive() {} };
     this.ray = new THREE.Raycaster(); this.ndc = new THREE.Vector2();
     const a = angles(this.C.pos, new V3(...STEPS[0].a.look)); this.C.yaw = a.yaw; this.C.pitch = a.pitch;
     this._input(joyEl);
@@ -50,6 +50,98 @@ export class CameraRig {
   goToProject(p) {
     const a = p.view, d = p.r + 5.2;
     this.flyTo(new V3(p.x + Math.sin(a) * d, 2.6, p.z + Math.cos(a) * d), new V3(p.x, 2, p.z), 1.9, null, true);
+  }
+  /* ---------- passeio automático (site parado): caminha por todos os projetos ---------- */
+  startAuto(projects) {
+    if (this.mode === 'auto' || reduceMotion || !projects.length) return;
+    this.fly = null; this.vel.set(0, 0, 0);
+    this.mode = 'auto'; this.on.mode('auto');
+    // ordem: começa pelo projeto mais perto e segue no sentido do salão
+    const C = this.C, near = projects.map((p, i) => [Math.hypot(p.x - C.pos.x, p.z - C.pos.z), i]).sort((a, b) => a[0] - b[0])[0][1];
+    const ang = i => Math.atan2(projects[i].z, projects[i].x), order = projects.map((_, i) => i).sort((a, b) => ang(a) - ang(b));
+    const k = order.indexOf(near);
+    this.auto = { projects, order: [...order.slice(k), ...order.slice(0, k)], n: 0, leg: null, dwell: 0, y: C.pos.y };
+    this._nextLeg();
+  }
+  stopAuto() {
+    if (this.mode !== 'auto') return;
+    this.auto = null; this.mode = 'explore'; this.on.mode('explore');
+  }
+  _view(p) { const a = p.view, d = p.r + 5.2; const v = new V3(p.x + Math.sin(a) * d, 1.7, p.z + Math.cos(a) * d); this._collide(v); return v; }
+  _nextLeg() {
+    const A = this.auto, i = A.order[A.n % A.order.length], p = A.projects[i];
+    const pts = this._path(this.C.pos, this._view(p));
+    const curve = new THREE.CatmullRomCurve3(pts.map(q => new V3(q.x, 1.7, q.z)), false, 'centripetal');
+    A.leg = { i, p, curve, len: Math.max(curve.getLength(), .01), s: 0 };
+  }
+  _autoUpdate(dt) {
+    const A = this.auto, C = this.C, L = A.leg, p = L.p, target = new V3(p.x, 2, p.z);
+    if (A.dwell > 0) {   // parado no projeto: órbita lenta em volta da maquete
+      A.dwell -= dt;
+      const dx = C.pos.x - p.x, dz = C.pos.z - p.z, r = Math.hypot(dx, dz), a = Math.atan2(dx, dz) + dt * .035;
+      const np = new V3(p.x + Math.sin(a) * r, C.pos.y, p.z + Math.cos(a) * r); this._collide(np); C.pos.copy(np);
+      this._lookAt(target, dt, 2);
+      if (A.dwell <= 0) { A.n++; this._nextLeg(); }
+      return;
+    }
+    L.s = Math.min(L.len, L.s + dt * 1.5);   // passo de caminhada (~1,5 m/s)
+    const u = L.s / L.len, pos = L.curve.getPointAt(u);
+    A.y += (1.7 - A.y) * (1 - Math.exp(-dt * 2));   // desce/sobe suave até a altura dos olhos
+    C.pos.copy(pos); C.pos.y = A.y + Math.sin(L.s * 3.6) * .025;   // leve balanço do passo
+    const ahead = L.curve.getPointAt(Math.min(1, u + 3 / L.len)).setY(1.7), left = L.len - L.s;
+    const look = left < 7 ? ahead.lerp(target, 1 - left / 7) : ahead;   // perto do fim, vira para a maquete
+    if (left > .05 && look.distanceToSquared(C.pos) > .01) this._lookAt(look, dt, 2.2);
+    if (L.s >= L.len) { A.dwell = 9; this.on.arrive(L.i); }
+  }
+  _lookAt(at, dt, k) {
+    const C = this.C, a = angles(C.pos, at), s = 1 - Math.exp(-dt * k);
+    C.yaw += Math.atan2(Math.sin(a.yaw - C.yaw), Math.cos(a.yaw - C.yaw)) * s; C.pitch += (a.pitch - C.pitch) * s;
+  }
+  /* caminho livre de obstáculos: A* numa grade + "puxar o fio" (só os pontos de virada) */
+  _grid() {
+    if (this.G) return this.G;
+    const cs = .6, n = Math.ceil(RAD * 2 / cs), free = new Uint8Array(n * n), lim = RAD - 1.6;
+    for (let gz = 0; gz < n; gz++) for (let gx = 0; gx < n; gx++) {
+      const x = -RAD + (gx + .5) * cs, z = -RAD + (gz + .5) * cs; let ok = Math.hypot(x, z) < lim;
+      if (ok) for (const [ox, oz, r] of this.OBST) { const m = r + .7; if ((x - ox) ** 2 + (z - oz) ** 2 < m * m) { ok = false; break; } }
+      free[gz * n + gx] = ok;
+    }
+    return (this.G = { cs, n, free });
+  }
+  _path(from, to) {
+    const { cs, n, free } = this._grid();
+    const cell = v => [Math.min(n - 1, Math.max(0, Math.floor((v.x + RAD) / cs))), Math.min(n - 1, Math.max(0, Math.floor((v.z + RAD) / cs)))];
+    const snap = ([x, z]) => {   // célula livre mais próxima
+      if (free[z * n + x]) return z * n + x;
+      for (let r = 1; r < 12; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+        const X = x + dx, Z = z + dz; if (X >= 0 && Z >= 0 && X < n && Z < n && free[Z * n + X]) return Z * n + X; }
+      return z * n + x;
+    };
+    const s = snap(cell(from)), g = snap(cell(to)), gx = g % n, gz = (g / n) | 0;
+    const cost = new Float32Array(n * n).fill(Infinity), prev = new Int32Array(n * n).fill(-1), done = new Uint8Array(n * n);
+    const h = c => Math.hypot(c % n - gx, ((c / n) | 0) - gz), open = [[h(s), s]]; cost[s] = 0;
+    const push = e => { open.push(e); let i = open.length - 1; while (i) { const j = (i - 1) >> 1; if (open[j][0] <= open[i][0]) break; [open[i], open[j]] = [open[j], open[i]]; i = j; } };
+    const pop = () => { const top = open[0], last = open.pop(); if (open.length) { open[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < open.length && open[l][0] < open[m][0]) m = l; if (r < open.length && open[r][0] < open[m][0]) m = r; if (m === i) break; [open[i], open[m]] = [open[m], open[i]]; i = m; } } return top; };
+    while (open.length) {
+      const [, c] = pop(); if (done[c]) continue; done[c] = 1; if (c === g) break;
+      const cx = c % n, cz = (c / n) | 0;
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dz) continue; const X = cx + dx, Z = cz + dz; if (X < 0 || Z < 0 || X >= n || Z >= n) continue;
+        const q = Z * n + X; if (!free[q] || done[q]) continue;
+        if (dx && dz && (!free[cz * n + X] || !free[Z * n + cx])) continue;   // não corta quina
+        const nc = cost[c] + (dx && dz ? Math.SQRT2 : 1); if (nc < cost[q]) { cost[q] = nc; prev[q] = c; push([nc + h(q), q]); }
+      }
+    }
+    const at = c => new V3(-RAD + (c % n + .5) * cs, 1.7, -RAD + (((c / n) | 0) + .5) * cs);
+    if (prev[g] < 0 && g !== s) return [from.clone(), to.clone()];   // sem caminho: vai direto (a colisão ainda segura)
+    const cells = []; for (let c = g; c >= 0; c = prev[c]) cells.push(c); cells.reverse();
+    const clear = (a, b) => { const d = a.distanceTo(b), k = Math.ceil(d / (cs * .5));
+      for (let i = 1; i < k; i++) { const v = a.clone().lerp(b, i / k), [x, z] = cell(v); if (!free[z * n + x]) return false; } return true; };
+    const raw = [from.clone().setY(1.7), ...cells.map(at), to.clone()], out = [raw[0]];
+    let i = 0; while (i < raw.length - 1) { let j = raw.length - 1; while (j > i + 1 && !clear(raw[i], raw[j])) j--; out.push(raw[j]); i = j; }
+    // pontos intermediários nos trechos longos: a curva fica suave sem sair do corredor livre
+    const res = [out[0]]; for (let k = 1; k < out.length; k++) { const a = out[k - 1], b = out[k], m = Math.floor(a.distanceTo(b) / 4); for (let t = 1; t <= m; t++) res.push(a.clone().lerp(b, t / (m + 1))); res.push(b); }
+    return res;
   }
   /* ---------- entrada ---------- */
   _input(joyEl) {
@@ -102,7 +194,9 @@ export class CameraRig {
   }
   update(dt) {
     const C = this.C, k = this.keys;
-    if (this.fly) {
+    if (this.mode === 'auto') {
+      this._autoUpdate(dt);
+    } else if (this.fly) {
       const f = this.fly; f.t += dt / f.dur; const e = ease(Math.min(f.t, 1));
       C.pos.lerpVectors(f.p0, f.p1, e); C.yaw = f.y0 + (f.y1 - f.y0) * e; C.pitch = f.q0 + (f.q1 - f.q0) * e;
       if (f.t >= 1) { this.fly = null; f.done?.(); }

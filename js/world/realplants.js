@@ -1,5 +1,5 @@
 // Plantas: modelos 3D hospedados no próprio site em assets/models/<pasta>/ (origem e licença
-// de cada um em assets/models/LICENCA.txt). (As jiboias pendentes ficam em vines.js.)
+// de cada um em assets/models/LICENCA.txt). Nenhuma planta é gerada pelo código.
 // Carregam DEPOIS que a página aparece (não atrasam a abertura), em qualquer aparelho,
 // e são desenhadas com instancing (1 chamada de desenho por variação × material).
 import * as THREE from 'three';
@@ -8,6 +8,9 @@ import { mat } from './builder.js';
 import { FOLIAGE_U } from '../engine/materials.js';
 
 export const PLANT_BASE = 'assets/models/';
+// variações descartadas (ex.: VarC da trepadeira é só galho seco)
+const SKIP = { creeper: ['C'] };
+
 export const LIB = {   // tipo → arquivo dentro de assets/models
   pachira: 'pachira/pachira_aquatica_01_1k.gltf',      // árvore-da-fortuna (4 variações, até 1,9 m) · Poly Haven
   calathea: 'calathea/calathea_orbifolia_01_1k.gltf',  // folhagem larga (5 variações) · Poly Haven
@@ -16,6 +19,7 @@ export const LIB = {   // tipo → arquivo dentro de assets/models
   shrub: 'arbusto/shrub_03_1k.gltf',                   // arbusto baixo (4 variações) · Poly Haven
   palm: 'palmeira/alexandra_palm.gltf',                // palmeira-real (4 variações × 3 níveis de detalhe) · Quixel Megascans / Fab
   pine: 'pinheiro/pine_tree_218poly.glb',              // pinheiro leve (436 triângulos) das maquetes · KJ3D / Fab
+  creeper: 'trepadeira/broom_creeper.gltf',           // trepadeira pendente (9 variações × 3 LODs) · Quixel Megascans / Fab
 };
 
 /** Translucidez nas folhas (luz atravessa quando o sol está atrás). */
@@ -38,6 +42,8 @@ export class RealPlants {
   add(kind, x, y, z, scale = 1, ry = Math.random() * Math.PI * 2, variant = null, rx = 0) { this.slots.push({ kind, x, y, z, scale, ry, rx, variant, seed: this.seed++ * 7919 }); }
   /** Igual a add, mas pela altura final em metros (miniaturas das maquetes). */
   addH(kind, x, y, z, height, ry = Math.random() * Math.PI * 2) { this.slots.push({ kind, x, y, z, height, ry, rx: 0, variant: null, seed: this.seed++ * 7919 }); }
+  /** Planta pendente: (x, y, z) é o ponto de onde ela pende; height = comprimento até a ponta. */
+  addHang(kind, x, y, z, height, ry = Math.random() * Math.PI * 2, tint = null) { this.slots.push({ kind, x, y, z, height, ry, rx: 0, hang: true, tint, variant: null, seed: this.seed++ * 7919 }); }
 
   async load() {
     const kinds = [...new Set(this.slots.map(s => s.kind))], loader = new GLTFLoader();
@@ -58,7 +64,7 @@ export class RealPlants {
     root.traverse(o => {
       if (!o.isMesh) return;
       const mv = o.name.match(/_Var([A-Z])(?:_LOD(\d))?$/);
-      if (mv && +(mv[2] || 0) !== lod) return;
+      if (mv && (+(mv[2] || 0) !== lod || (SKIP[kind] || []).includes(mv[1]))) return;
       const key = mv ? mv[1] : (o.name.match(/_([a-z])$/) || [, '_'])[1];
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(o);
@@ -85,7 +91,8 @@ export class RealPlants {
       if (!mine.length) return;
       for (const part of v.parts) {
         const im = new THREE.InstancedMesh(part.geo, part.mat, mine.length);
-        mine.forEach((s, i) => { const k = s.height ? s.height / v.height : s.scale; im.setMatrixAt(i, mat(s.x, s.y, s.z, s.rx, s.ry, 0, k, k, k).multiply(part.local)); });
+        mine.forEach((s, i) => { const k = s.height ? s.height / v.height : s.scale; im.setMatrixAt(i, mat(s.x, s.hang ? s.y - v.height * k : s.y, s.z, s.rx, s.ry, 0, k, k, k).multiply(part.local)); });
+        if (mine.some(s => s.tint != null)) { const c = new THREE.Color(); mine.forEach((s, i) => im.setColorAt(i, c.set(s.tint ?? 0xffffff))); }   // tom por cópia (ex.: trepadeiras mais verdes)
         im.castShadow = im.receiveShadow = true;
         im.computeBoundingSphere();
         im.matrixAutoUpdate = false; im.updateMatrix();

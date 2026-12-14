@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { detectTier } from './quality.js';
 
@@ -23,9 +24,19 @@ export class Pipeline {
     this.pr = Math.min(devicePixelRatio || 1, tier.prMax);
     this.useComposer = true;
     this.mirror = null;
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: tier.msaa });
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: tier.msaa, depthTexture: tier.ao ? new THREE.DepthTexture(1, 1) : null });
     this.composer = new EffectComposer(renderer, rt);
     this.composer.addPass(new RenderPass(scene, camera));
+    if (tier.ao) {
+      // oclusão de ambiente (sombra de contato em cantos, sulcos, sob plantas e móveis). Usa a profundidade da própria
+      // cena: folhas recortadas ficam certas e o vidro (que não grava profundidade) não escurece nada.
+      this.ao = new GTAOPass(scene, camera, 1, 1, undefined,
+        { radius: .3, distanceExponent: 1, thickness: 1, scale: .8, samples: tier.ao, distanceFallOff: 1, screenSpaceRadius: false },
+        { lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: tier.ao });
+      this.ao.setGBuffer(rt.depthTexture);   // depois do construtor (passar no construtor quebra no r170)
+      this.ao.blendIntensity = .7;   // suave: sombra de contato sem escurecer demais sulcos e cantos
+      this.composer.addPass(this.ao);
+    }
     if (tier.bloom) { this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .3, .5, 1.05); this.composer.addPass(this.bloom); }
     this.composer.addPass(new OutputPass());
     addEventListener('resize', () => this.resize());

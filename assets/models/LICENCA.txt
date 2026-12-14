@@ -15,3 +15,11 @@ palmeira/   Alexandra Palm (Quixel Megascans), glTF qualidade "low", sem os bill
             https://www.fab.com/listings/de222652-2e7f-45e0-9710-0bbed55a753e
 pinheiro/   Pine Tree (218poly) (KJ3D), GLB
             https://www.fab.com/listings/c3ea5b62-278c-44c1-b3a9-feb7b7acd1ec
+trepadeira/ Broom Creeper (Quixel Megascans), glTF qualidade "low", sem os billboards (LOD3)
+            https://www.fab.com/listings/6e8480da-eec3-430d-b7b2-cae4d47a9f4a
+
+---------------------------------------------------------------------------
+cafe-bistro/ "Bistrot table and chair" por Romain Ferre — Fab, gratuito, licença Creative Commons BY (CC-BY 4.0):
+            uso livre, inclusive comercial, DESDE QUE se dê crédito ao autor.
+            https://www.fab.com/listings/fe503f13-c35e-42c8-ab14-ce60fbee7233
+            Texturas reduzidas para 1K (JPG) e encosto em PNG; geometria original.

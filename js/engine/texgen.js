@@ -45,6 +45,17 @@ const JOBS = {
       k = clamp01(k); return [255 * k, 247 * k, 235 * k];
     }) };
   },
+  // porcelanato polido sem junta (forro do mezanino): mesmo marmorizado, sem as linhas entre placas
+  porcelain(N) {
+    const a = noise(N, 4, 5, 13), b = noise(N, 8, 4, 27), c = noise(N, 32, 3, 31);
+    return { srgb: true, data: rgba(N, (x, y, i) => {
+      const u = x / N, v = y / N;
+      const v1 = Math.pow(1 - Math.abs(Math.sin((u * 2 + v) * Math.PI * 2 + a[i] * 9)), 30);
+      const v2 = Math.pow(1 - Math.abs(Math.sin((u - v * 3) * Math.PI * 2 + b[i] * 8)), 46);
+      const k = clamp01(.97 + (a[i] - .5) * .05 + (c[i] - .5) * .02 - (v1 * .11 + v2 * .07));
+      return [255 * k, 250 * k, 243 * k];
+    }) };
+  },
   floorRough(N) {
     const b = noise(N, 8, 4, 23);
     return { srgb: false, data: rgba(N, (x, y, i) => gray(joint(x, y, N) < 1.6 ? .75 : .07 + b[i] * .2)) };

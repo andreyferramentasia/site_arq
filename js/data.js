@@ -19,12 +19,12 @@ export const PROJECTS = [
     img: 'assets/escola-sesi.webp', thumb: 'assets/escola-sesi.webp',
     desc: 'Pátios sombreados e espaços de convivência que estimulam o aprendizado.',
     specs: [['Tipologia', 'Educacional'], ['Área', '—'], ['Ano', '—'], ['Status', '—']],
-    x: 3, z: -10, r: 2.9, model: 'school', view: 0 },
+    x: 3, z: -10, r: 2.9, model: 'school', view: 0, pavilion: true },
   { id: 'condo', name: 'Condomínio', cat: 'Residencial', loc: 'Santa Catarina',
     img: 'assets/condominio.webp', thumb: 'assets/condominio.webp',
     desc: 'Torres implantadas entre jardins, com áreas comuns integradas à natureza.',
     specs: [['Tipologia', 'Condomínio residencial'], ['Área', '—'], ['Ano', '—'], ['Status', '—']],
-    x: -11, z: -18, r: 2.8, model: 'condo', view: 0 },
+    x: -11, z: -18, r: 2.8, model: 'condo', view: 0, pavilion: true },
   { id: 'hotel', name: 'Hotel', cat: 'Hospitalidade', loc: 'Santa Catarina',
     img: 'assets/hotel.webp', thumb: 'assets/hotel.webp',
     desc: 'Curvas suaves e terraços verdes para uma hospedagem em contato com a paisagem.',
@@ -35,12 +35,32 @@ export const PROJECTS = [
     desc: 'Uma praça coberta por estruturas orgânicas, luz zenital e vegetação.',
     specs: [['Tipologia', 'Comercial'], ['Área', '—'], ['Ano', '—'], ['Status', '—']],
     x: 0, z: -24, r: 3.2, model: 'mall', view: .5 },
+  // novos (nomes provisórios: troque à vontade — só "Le Blu" veio da imagem)
+  { id: 'verde', name: 'Torre Verde', cat: 'Uso misto', loc: 'Santa Catarina',
+    img: 'assets/torre-verde.webp', thumb: 'assets/torre-verde-thumb.webp',
+    desc: 'Lâminas brancas em forma de vela abraçam terraços jardins em todos os andares, sobre uma base em diagrid.',
+    specs: [['Tipologia', 'Uso misto vertical'], ['Área', '—'], ['Ano', '—'], ['Status', '—']],
+    x: 11.5, z: -21.5, r: 3, model: 'sail', view: 0 },
+  { id: 'parque', name: 'Parque Estrela', cat: 'Esporte e lazer', loc: 'Santa Catarina',
+    img: 'assets/parque.webp', thumb: 'assets/parque-thumb.webp',
+    desc: 'Coberturas orgânicas em estrela, contornadas por luz, abrigam quadras, bosque e canteiros em pátios abertos.',
+    specs: [['Tipologia', 'Parque / centro esportivo'], ['Área', '—'], ['Ano', '—'], ['Status', '—']],
+    x: 8, z: -31, r: 3.3, model: 'park', view: 0 },
+  { id: 'pier', name: 'Pavilhão do Píer', cat: 'Cultural', loc: 'Santa Catarina',
+    img: 'assets/pier.webp', thumb: 'assets/pier-thumb.webp',
+    desc: 'Uma cobertura em balanço sobre a água, com forro de madeira que se acende ao entardecer.',
+    specs: [['Tipologia', 'Pavilhão à beira-mar'], ['Área', '—'], ['Ano', '—'], ['Status', '—']],
+    x: -29, z: -14, r: 3, model: 'pier', view: 0 },
+  { id: 'leblu', name: 'Le Blu', cat: 'Residencial', loc: 'Santa Catarina',
+    img: 'assets/le-blu.webp', thumb: 'assets/le-blu-thumb.webp',
+    desc: 'Varandas curvas e contínuas, faixa verde na fachada e uma base de pórticos brancos com painéis em muxarabi.',
+    specs: [['Tipologia', 'Residencial vertical'], ['Área', '—'], ['Ano', '—'], ['Status', '—']],
+    x: -8, z: 11, r: 3, model: 'blu', view: 0 },
 ];
 
 // Pontos extras clicáveis na cena. action: 'panel:<nome>' ou 'fly'
 export const EXTRA_HOTSPOTS = [
-  { name: 'Estúdio', sub: 'Sobre nós', pos: [20.3, 5.4, 0], action: 'panel:estudio' },
-  { name: 'Jardim Central', sub: 'Permanência', pos: [-3, 4.2, -15], action: 'fly', to: [-3, 1.7, -7.5], look: [-3, 2.4, -15] },
+  { name: 'Estúdio', sub: 'Sobre nós', pos: [20.3, 4.2, 0], action: 'panel:estudio' },
 ];
 
 export const PANELS = {

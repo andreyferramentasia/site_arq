@@ -17,7 +17,7 @@ Forçar qualidade: `?q=low`, `?q=medium` ou `?q=high`.
 | Arquitetura (piso, mezanino, parede)  | `js/world/architecture.js`    |
 | Maquetes dos pedestais                | `js/world/models.js`          |
 | Fundo externo (foto 360° desfocada, Poly Haven CC0 `pretoria_gardens`) | `assets/sky-garden.webp` + céu em `js/world/architecture.js` |
-| Jiboias pendentes (procedurais)      | `js/world/vines.js` |
+| Trepadeiras pendentes                | `js/world/architecture.js` + `realplants.js` |
 | Plantas (modelos 3D em `assets/models`) | `js/world/realplants.js` + posições em `architecture.js` / `models.js` |
 | Materiais / shader da folhagem        | `js/engine/materials.js`      |
 | Texturas procedurais                  | `js/engine/texgen.js`         |
@@ -41,17 +41,19 @@ Forçar qualidade: `?q=low`, `?q=medium` ou `?q=high`.
 ## Plantas
 
 Todas as plantas são modelos 3D do [Poly Haven](https://polyhaven.com) (CC0) e do [Fab](https://www.fab.com) (gratuitos, Fab Standard License),
-hospedados no próprio site em `assets/models/` (texturas 1k, ~13 MB no total). A única vegetação gerada pelo código são as jiboias pendentes (`js/world/vines.js`).
+hospedados no próprio site em `assets/models/` (texturas 1k, ~13 MB no total). Não há vegetação procedural.
 
 | Pasta                        | Modelo                  | Onde aparece |
 |------------------------------|-------------------------|--------------|
-| `assets/models/pachira/`     | pachira_aquatica_01     | árvores dos canteiros, jardim central e vasos do mezanino |
+| `assets/models/pachira/`     | pachira_aquatica_01     | árvores dos canteiros, ilhas do lago e vasos do mezanino |
 | `assets/models/calathea/`    | calathea_orbifolia_01   | borda do lago, canteiros, jardineira do mezanino, miniaturas das maquetes |
 | `assets/models/anturio/`     | anthurium_botany_01     | borda do lago, canteiros, jardineira do mezanino |
 | `assets/models/samambaia/`   | fern_02                 | canteiros, borda do lago, sacadas das maquetes |
 | `assets/models/arbusto/`     | shrub_03                | jardineira do mezanino |
 | `assets/models/palmeira/`    | Alexandra Palm (Fab / Megascans, 4 variações × 3 LODs) | canteiros "palm" e vasos do mezanino; o LOD segue a qualidade escolhida |
 | `assets/models/pinheiro/`    | Pine Tree 218poly (Fab / KJ3D) | árvores das maquetes |
+| `assets/models/cafe-bistro/` | Bistrot table and chair (Fab / Romain Ferre, CC-BY) | cafeteria ao lado dos bancos (`js/world/furniture.js`) |
+| `assets/models/trepadeira/`  | Broom Creeper (Fab / Megascans, 8 variações; a VarC, só galho seco, é ignorada) | pendentes das clarabóias e da borda do mezanino |
 
 Carregam **depois** que a página aparece, em **qualquer aparelho**. No nível `low` (celular / sem placa de vídeo)
 são usadas só as variações mais leves de cada modelo. Origem e licença de cada modelo: `assets/models/LICENCA.txt`. Para adicionar outro modelo: pasta nova em `assets/models/`

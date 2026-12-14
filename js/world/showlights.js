@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mat } from './builder.js';
 import { H, SKYLIGHTS, COLUMNS, FLARE_R } from './layout.js';
+import { pavilionRoofY } from './pavilions.js';
 
 /** cor (temperatura) e força de cada projeto */
 const LOOK = {
@@ -52,6 +53,15 @@ export function buildShowLights({ scene, B, projects, tier }) {
   const lights = [], beams = [];
   for (const p of projects) {
     const [color, k] = LOOK[p.model] || [0xffe2bd, 1];
+    if (p.pavilion) {   // dentro do pavilhão de vidro: luz embutida na cobertura (o spot do forro bateria na cobertura)
+      const y = pavilionRoofY(p) - .02;
+      B.add('down', new THREE.CircleGeometry(.14, 24).rotateX(Math.PI / 2), mat(p.x, y, p.z));
+      if (tier.name === 'low') continue;
+      const s = new THREE.SpotLight(color, LUX * k * 5, 0, 1.05, .7, 2);
+      s.position.set(p.x, y - .05, p.z); s.target.position.set(p.x, 1, p.z);
+      scene.add(s, s.target); lights.push(s);
+      continue;
+    }
     const [hx, hz] = hangPoint(p);
     const from = new THREE.Vector3(hx, HANG_Y, hz), to = new THREE.Vector3(p.x, 1.04 + (p.topY - 1.04) * .45, p.z);
     const dir = to.clone().sub(from), dist = dir.length(); dir.normalize();
