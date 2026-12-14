@@ -175,7 +175,7 @@ export function buildModels({ scene, B, M, P, projects, OBST, BLOBS }) {
       const d = new THREE.Mesh(new THREE.SphereGeometry(2, 36, 10, 0, PI * 2, 0, PI / 2), M.glass); d.position.set(x, y + .6, z); d.scale.y = .45; scene.add(d);
       for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2; B.add('mqConc', new THREE.CylinderGeometry(.04, .06, .6, 10), mat(x + Math.cos(a) * 2.35, y + .3, z + Math.sin(a) * 2.35)); }
       for (let i = 0; i < 12; i++) { const a = i / 12 * PI; B.add('mqWhite', new THREE.TorusGeometry(2, .012, 4, 48, PI).rotateY(a).scale(1, .45, 1), mat(x, y + .6, z)); }   // costelas da cúpula
-      for (let i = 0; i < 9; i++) { const a = R(0, PI * 2), rr = R(0, .9); P.addH('calathea', x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, R(.22, .32)); }
+      for (let i = 0; i < 9; i++) { const a = R(0, PI * 2), rr = R(0, .9); P.addH('pine', x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, R(.35, .55)); }
       return y + 1.5;
     },
   };
@@ -189,7 +189,7 @@ export function buildModels({ scene, B, M, P, projects, OBST, BLOBS }) {
     B.add('lawn', new THREE.CircleGeometry(r - .1, 56).rotateX(-PI / 2), mat(p.x, 1.02, p.z));
     const Rh = (r + .15) / .8; halos.push(new THREE.RingGeometry(Rh * .62, Rh, 72, 1).rotateX(-PI / 2).translate(p.x, .012, p.z));
     OBST.push([p.x, p.z, r + .25]); BLOBS.push([p.x, p.z, r + 1.1, 1]);
-    for (let i = 0; i < Math.round(r * 10); i++) { const a = R(0, PI * 2), rr = R(r - .75, r - .3); P.addH('calathea', p.x + Math.cos(a) * rr, 1.02, p.z + Math.sin(a) * rr, R(.16, .28)); }
+    for (let i = 0; i < Math.round(r * 10); i++) { const a = R(0, PI * 2), rr = R(r - .75, r - .3); P.addH('pine', p.x + Math.cos(a) * rr, 1.02, p.z + Math.sin(a) * rr, R(.25, .45)); }
     const topY = MODELS[p.model](p.x, 1.04, p.z, r);
     p.topY = topY; p.hotspotY = topY + .9;
     const pick = new THREE.Mesh(new THREE.CylinderGeometry(r, r, topY + .5, 12));

@@ -111,7 +111,7 @@ export function buildArchitecture({ scene, B, M, P, V, tier, OBST, BLOBS, projec
   for (let i = 0; i < 12; i++) {   // vasos com palmeiras e folhagens no mezanino
     const a = i / 12 * PI * 2 + .2, rr = R(32, 38), x = Math.cos(a) * rr, z = Math.sin(a) * rr;
     B.add('white', new THREE.CylinderGeometry(.75, .6, .8, 28), mat(x, MZ_Y + .4, z)); B.add('soil', new THREE.CircleGeometry(.7, 20).rotateX(-PI / 2), mat(x, MZ_Y + .79, z));
-    P.add('pachira', x, MZ_Y + .78, z, i % 2 ? R(2, 2.4) : R(1.4, 1.8));
+    if (i % 2) P.addH('palm', x, MZ_Y + .78, z, R(3.5, 4.8)); else P.add('pachira', x, MZ_Y + .78, z, R(1.4, 1.8));
   }
 
   /* ---------- fachada de vidro ---------- */
@@ -134,12 +134,11 @@ export function buildArchitecture({ scene, B, M, P, V, tier, OBST, BLOBS, projec
     B.add('dark', new THREE.BoxGeometry(7.85, 4.55, .12), mat(x - Math.sin(ry) * .08, y, z - Math.cos(ry) * .08, 0, ry, 0));
   }
   const logoMat = new THREE.MeshBasicMaterial({ transparent: true, color: 0x5a5148 });
-  { const [x, y, z, ry] = onWall(PI / 2 + .17, WR - .2, 5.4); const lg = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), logoMat); lg.position.set(x, y, z); lg.rotation.y = ry; scene.add(lg); }
+  { const [x, y, z, ry] = onWall(PI / 2 + .17, WR - .5, 5.6); const lg = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 4.2), logoMat); lg.position.set(x, y, z); lg.rotation.y = ry; scene.add(lg); }
   const logoImg = new Image();   // letreiro oficial (branco sobre transparente), tingido pela cor do material
   const drawLogo = () => {
     logoMat.map?.dispose();
     logoMat.map = canvasTex(1024, 512, g => {
-      g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.moveTo(70, 120); g.quadraticCurveTo(90, 60, 190, 40); g.stroke();
       if (logoImg.complete && logoImg.naturalWidth) { const w = 900; g.drawImage(logoImg, 60, 165, w, w * logoImg.naturalHeight / logoImg.naturalWidth); }
     });
     logoMat.needsUpdate = true;
@@ -190,7 +189,8 @@ export function buildArchitecture({ scene, B, M, P, V, tier, OBST, BLOBS, projec
     const y = planter(x, z, r);
     const ring = (kind, n, rr, sc) => { for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + R(-.3, .3); P.add(kind, x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, sc * R(.85, 1.15)); } };
     if (type === 'tree') { P.add('pachira', x, y, z, R(3, 3.6)); ring('fern', 4, r * .6, 3.4); ring('calathea', 3, r * .45, 3); }
-    else if (type === 'palm') { P.add('pachira', x, y, z, R(2.6, 3.1)); ring('calathea', 3, r * .4, 3.2); ring('fern', 4, r * .65, 3.4); }
+    else if (type === 'palm') { const roof = Math.hypot(x, z) > MZ_R - 1.5 ? MZ_Y - MZ_T - y - .4 : 12;   // sob o mezanino: não atravessa a laje
+      P.addH('palm', x, y, z, Math.min(R(5, 7), roof)); ring('calathea', 3, r * .4, 3.2); ring('fern', 4, r * .65, 3.4); }
     else { P.add('anthurium', x, y, z, s * 2.6); ring('anthurium', 2, r * .4, s * 2.2); ring('calathea', 4, r * .6, s * 2.2); ring('fern', 4, r * .75, 3.2); }
   }
   { const [x, z, r] = CENTRAL_GARDEN, y = planter(x, z, r, .55);

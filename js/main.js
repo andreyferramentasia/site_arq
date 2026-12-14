@@ -65,7 +65,7 @@ const T = await texturesP;
 const M = createMaterials(T, atlas, tier);
 const B = new Buckets(), V = new Vines(tier.foliage), OBST = [], BLOBS = [];
 // todas as plantas são modelos reais (assets/models), em qualquer aparelho; o nível só muda a quantidade
-const P = new RealPlants(scene, { light: tier.name === 'low' });
+const P = new RealPlants(scene, { light: tier.name === 'low', lod: { high: 0, medium: 1, low: 2 }[tier.name] });
 const arch = buildArchitecture({ scene, B, M, P, V, tier, OBST, BLOBS, projectImg: PROJECTS[0].img });
 for (const [k, [, s]] of Object.entries(PBR_SETS)) B.uvWorld[k] = s;   // textura PBR em escala de mundo
 const picks = buildModels({ scene, B, M, P, projects: PROJECTS, OBST, BLOBS });

@@ -40,7 +40,7 @@ Forçar qualidade: `?q=low`, `?q=medium` ou `?q=high`.
 
 ## Plantas
 
-Todas as plantas são modelos 3D escaneados do [Poly Haven](https://polyhaven.com) (licença CC0, uso livre inclusive comercial),
+Todas as plantas são modelos 3D do [Poly Haven](https://polyhaven.com) (CC0) e do [Fab](https://www.fab.com) (gratuitos, Fab Standard License),
 hospedados no próprio site em `assets/models/` (texturas 1k, ~13 MB no total). A única vegetação gerada pelo código são as jiboias pendentes (`js/world/vines.js`).
 
 | Pasta                        | Modelo                  | Onde aparece |
@@ -50,9 +50,11 @@ hospedados no próprio site em `assets/models/` (texturas 1k, ~13 MB no total). 
 | `assets/models/anturio/`     | anthurium_botany_01     | borda do lago, canteiros, jardineira do mezanino |
 | `assets/models/samambaia/`   | fern_02                 | canteiros, borda do lago, sacadas das maquetes |
 | `assets/models/arbusto/`     | shrub_03                | jardineira do mezanino |
+| `assets/models/palmeira/`    | Alexandra Palm (Fab / Megascans, 4 variações × 3 LODs) | canteiros "palm" e vasos do mezanino; o LOD segue a qualidade escolhida |
+| `assets/models/pinheiro/`    | Pine Tree 218poly (Fab / KJ3D) | árvores das maquetes |
 
 Carregam **depois** que a página aparece, em **qualquer aparelho**. No nível `low` (celular / sem placa de vídeo)
-são usadas só as variações mais leves de cada modelo. O Poly Haven não tem palmeira (trocada por pachira) nem jiboia (continua procedural). Para adicionar outro modelo: pasta nova em `assets/models/`
+são usadas só as variações mais leves de cada modelo. Origem e licença de cada modelo: `assets/models/LICENCA.txt`. Para adicionar outro modelo: pasta nova em `assets/models/`
 e uma linha em `LIB` (`js/world/realplants.js`).
 
 ## Maquetes "de render" e iluminação dos projetos

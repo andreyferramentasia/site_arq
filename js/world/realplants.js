@@ -1,5 +1,5 @@
-// Plantas: modelos 3D escaneados do Poly Haven (licença CC0: uso livre, inclusive comercial),
-// hospedados no próprio site em assets/models/<pasta>/. (As jiboias pendentes ficam em vines.js.)
+// Plantas: modelos 3D hospedados no próprio site em assets/models/<pasta>/ (origem e licença
+// de cada um em assets/models/LICENCA.txt). (As jiboias pendentes ficam em vines.js.)
 // Carregam DEPOIS que a página aparece (não atrasam a abertura), em qualquer aparelho,
 // e são desenhadas com instancing (1 chamada de desenho por variação × material).
 import * as THREE from 'three';
@@ -8,12 +8,14 @@ import { mat } from './builder.js';
 import { FOLIAGE_U } from '../engine/materials.js';
 
 export const PLANT_BASE = 'assets/models/';
-export const LIB = {   // tipo → pasta em assets/models e arquivo .gltf
-  pachira: ['pachira', 'pachira_aquatica_01'],       // árvore-da-fortuna (4 variações, até 1,9 m)
-  calathea: ['calathea', 'calathea_orbifolia_01'],   // folhagem larga (5 variações)
-  anthurium: ['anturio', 'anthurium_botany_01'],     // antúrio
-  fern: ['samambaia', 'fern_02'],                    // samambaia (4 variações)
-  shrub: ['arbusto', 'shrub_03'],                    // arbusto baixo (4 variações)
+export const LIB = {   // tipo → arquivo dentro de assets/models
+  pachira: 'pachira/pachira_aquatica_01_1k.gltf',      // árvore-da-fortuna (4 variações, até 1,9 m) · Poly Haven
+  calathea: 'calathea/calathea_orbifolia_01_1k.gltf',  // folhagem larga (5 variações) · Poly Haven
+  anthurium: 'anturio/anthurium_botany_01_1k.gltf',    // antúrio · Poly Haven
+  fern: 'samambaia/fern_02_1k.gltf',                   // samambaia (4 variações) · Poly Haven
+  shrub: 'arbusto/shrub_03_1k.gltf',                   // arbusto baixo (4 variações) · Poly Haven
+  palm: 'palmeira/alexandra_palm.gltf',                // palmeira-real (4 variações × 3 níveis de detalhe) · Quixel Megascans / Fab
+  pine: 'pinheiro/pine_tree_218poly.glb',              // pinheiro leve (436 triângulos) das maquetes · KJ3D / Fab
 };
 
 /** Translucidez nas folhas (luz atravessa quando o sol está atrás). */
@@ -30,8 +32,8 @@ function addTranslucency(m) {
 }
 
 export class RealPlants {
-  /** light = usar só as variações mais leves de cada planta (celular / máquinas fracas). */
-  constructor(scene, { base = PLANT_BASE, light = false } = {}) { this.scene = scene; this.base = base; this.light = light; this.slots = []; this.kinds = {}; this.meshes = []; this.seed = 1; }
+  /** light = usar só as variações mais leves de cada planta; lod = nível de detalhe dos modelos que trazem LOD (0 = máximo). */
+  constructor(scene, { base = PLANT_BASE, light = false, lod = 0 } = {}) { this.scene = scene; this.base = base; this.light = light; this.lod = lod; this.slots = []; this.kinds = {}; this.meshes = []; this.seed = 1; }
   /** Reserva um lugar: tipo, posição, escala, giro, variação fixa (opcional) e inclinação (rx; PI = de cabeça para baixo). */
   add(kind, x, y, z, scale = 1, ry = Math.random() * Math.PI * 2, variant = null, rx = 0) { this.slots.push({ kind, x, y, z, scale, ry, rx, variant, seed: this.seed++ * 7919 }); }
   /** Igual a add, mas pela altura final em metros (miniaturas das maquetes). */
@@ -40,7 +42,7 @@ export class RealPlants {
   async load() {
     const kinds = [...new Set(this.slots.map(s => s.kind))], loader = new GLTFLoader();
     const results = await Promise.allSettled(kinds.map(async k => {
-      const [dir, file] = LIB[k], g = await loader.loadAsync(`${this.base}${dir}/${file}_1k.gltf`);
+      const g = await loader.loadAsync(this.base + LIB[k]);
       this._prepare(k, g.scene); this._place(k);
     }));
     results.forEach((r, i) => { if (r.status === 'rejected') console.warn('[plantas] falhou:', kinds[i], r.reason); });
@@ -48,13 +50,21 @@ export class RealPlants {
   }
   _prepare(kind, root) {
     root.updateMatrixWorld(true);
-    const groups = new Map();   // agrupa as malhas por sufixo _a, _b… (cada sufixo = uma variação)
+    // agrupa as malhas por variação: sufixo _a, _b… (Poly Haven) ou _VarA, _VarA_LOD1… (Megascans, escolhe o LOD)
+    const groups = new Map(), hasLod = [];
+    root.traverse(o => { if (o.isMesh && /_LOD\d$/.test(o.name)) hasLod.push(o); });
+    const lods = new Set(hasLod.map(o => +o.name.slice(-1)).concat(hasLod.length ? [0] : []));
+    const lod = Math.min(this.lod, Math.max(0, ...lods));
     root.traverse(o => {
       if (!o.isMesh) return;
-      const key = (o.name.match(/_([a-z])$/) || [, '_'])[1];
+      const mv = o.name.match(/_Var([A-Z])(?:_LOD(\d))?$/);
+      if (mv && +(mv[2] || 0) !== lod) return;
+      const key = mv ? mv[1] : (o.name.match(/_([a-z])$/) || [, '_'])[1];
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(o);
-      const m = o.material; if (m.alphaTest > 0 || /leaf|leaves/i.test(m.name) || !/bark|trunk|pot/i.test(m.name)) addTranslucency(m);
+      const m = o.material;
+      if (m.transparent && m.map) { m.transparent = false; m.alphaTest = .5; m.depthWrite = true; }   // recorte em vez de transparência: sem erro de ordem nas cópias
+      if (m.alphaTest > 0 || /leaf|leaves/i.test(m.name) || !/bark|trunk|pot/i.test(m.name)) addTranslucency(m);
     });
     this.kinds[kind] = [...groups.values()].map(meshes => {
       const box = new THREE.Box3(); meshes.forEach(o => box.expandByObject(o));
