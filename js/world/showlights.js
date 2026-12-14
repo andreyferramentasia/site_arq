@@ -4,7 +4,7 @@
 //   médio: spot sem sombra       baixo: só o cone e a luminária (custo ~zero)
 import * as THREE from 'three';
 import { mat } from './builder.js';
-import { H, SKYLIGHTS, COLUMNS, FLARE_R } from './layout.js';
+import { H, SKYLIGHTS, COLUMNS, FLARE_R, MZ_Y, MZ_R, MZ_T } from './layout.js';
 import { pavilionRoofY } from './pavilions.js';
 
 /** cor (temperatura) e força de cada projeto */
@@ -15,6 +15,10 @@ const LOOK = {
   condo: [0xffdbb0, 1.0],
   hotel: [0xffbf7a, 1.05],    // dourado
   mall: [0xf3f1ff, .95],      // branco frio
+  sail: [0xffe2bd, 1.1],
+  park: [0xffd9a8, 1.0],
+  pier: [0xffc890, 1.1],      // pôr do sol
+  blu: [0xfff0dc, 1.0],
 };
 const HANG_Y = 11.2, OFFSET = 4.6, LUX = 15;
 
@@ -41,6 +45,7 @@ function hangPoint(p) {
     let clear = 1e9;
     for (const [sx, sz, sr] of SKYLIGHTS) clear = Math.min(clear, Math.hypot(x - sx, z - sz) - sr - .8);
     for (const [cx, cz] of COLUMNS) clear = Math.min(clear, Math.hypot(x - cx, z - cz) - FLARE_R - .6);
+    clear = Math.min(clear, MZ_R - .8 - Math.hypot(x, z));   // o cabo não pode atravessar o mezanino
     // prefere o lado de quem chega (entrada em 0,26), um pouco de lado (dá volume e sombra)
     const fx = -p.x, fz = 26 - p.z, fl = Math.hypot(fx, fz) || 1, face = (Math.cos(a) * fx + Math.sin(a) * fz) / fl;
     const score = clear > 0 ? 2 + Math.min(clear, 1.5) + face * 3 - Math.abs(face - .8) - (off - OFFSET) * .6 : clear - 10;
@@ -59,6 +64,17 @@ export function buildShowLights({ scene, B, projects, tier }) {
       if (tier.name === 'low') continue;
       const s = new THREE.SpotLight(color, LUX * k * 5, 0, 1.05, .7, 2);
       s.position.set(p.x, y - .05, p.z); s.target.position.set(p.x, 1, p.z);
+      scene.add(s, s.target); lights.push(s);
+      continue;
+    }
+    if (Math.hypot(p.x, p.z) > MZ_R + .5) {   // embaixo do mezanino: spot embutido no forro (um pendurado atravessaria a laje)
+      const sy = MZ_Y - MZ_T - .02, d = Math.hypot(p.x, p.z), ux = -p.x / d, uz = -p.z / d, off = Math.min(2.2, d - MZ_R + .6);
+      const lx = p.x + ux * off, lz = p.z + uz * off;   // um pouco para o lado do salão (luz de frente, não só de cima)
+      B.add('down', new THREE.CircleGeometry(.16, 24).rotateX(Math.PI / 2), mat(lx, sy - .005, lz));
+      if (tier.name === 'low') continue;
+      const s = new THREE.SpotLight(color, LUX * k * 6, 0, .75, .6, 2);
+      s.position.set(lx, sy - .05, lz); s.target.position.set(p.x, 1.3, p.z);
+      if (tier.name === 'high') { s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.camera.near = 1; s.shadow.camera.far = 9; s.shadow.bias = -.0003; s.shadow.normalBias = .02; s.shadow.radius = 3; }
       scene.add(s, s.target); lights.push(s);
       continue;
     }

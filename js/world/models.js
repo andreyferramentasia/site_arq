@@ -236,9 +236,16 @@ export function buildModels({ scene, B, M, P, projects, OBST, BLOBS }) {
         const out = chaikin(tri, 5), cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3 + Math.cos(th) * .18, cz = (tri[0][1] + tri[1][1] + tri[2][1]) / 3 + Math.sin(th) * .18;
         const hole = out.map(([a, b]) => [cx + (a - cx) * .58, cz + (b - cz) * .58]);
         const o = isCW(out) ? out.slice().reverse() : out, h = isCW(hole) ? hole : hole.slice().reverse();
-        B.add('mqWhite', extrudeUp(shapeXZ(o, [h]), .1, 2), mat(x, y + .03, z));
+        // cobertura inclinada: baixa na borda externa, sobe até a borda do pátio (que é iluminada)
+        const lo = .07, hi = .5 - k * .06;
+        const roof = new THREE.ShapeGeometry(shapeXZ(o, [h]), 2).rotateX(-PI / 2), rp = roof.attributes.position;
+        const near = (px, pz, pts) => pts.reduce((m, [a, b]) => Math.min(m, Math.hypot(px - a, pz - b)), 1e9);
+        for (let i = 0; i < rp.count; i++) { const px = rp.getX(i), pz = rp.getZ(i); rp.setY(i, near(px, pz, hole) < near(px, pz, out) ? hi : lo); }
+        roof.computeVertexNormals(); B.add('mqWhite', roof, mat(x, y + .03, z));
+        const wall = (pts, hh) => { const v = pts.map(([a, b]) => new THREE.Vector2(a, b)); B.add('mqWhite', band(v, hh), mat(x, y + .03, z)); B.add('mqWhite', band(v.slice().reverse(), hh), mat(x, y + .03, z)); };
+        wall(hole, hi); wall(out, lo);
         const tube = (pts, yy, r) => B.add('glow', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([a, b]) => new THREE.Vector3(x + a, yy, z + b)), true), 160, r, 4, true));
-        tube(hole, y + .135, .012); tube(out, y + .05, .01);
+        tube(hole, y + .03 + hi, .014); tube(out, y + .03 + lo, .012);
         B.add('lawn', extrudeUp(shapeXZ(h.slice().reverse()), .01, 2), mat(x, y + .03, z));
         if (k === 0) court.push(new THREE.BoxGeometry(.5, .012, .9).rotateY(th - PI / 2).translate(x + cx, y + .045, z + cz));   // quadras
         else if (k === 1) for (let j = 0; j < 9; j++) P.addH('pine', x + cx + R(-.3, .3), y + .04, z + cz + R(-.3, .3), R(.2, .32));   // bosque
@@ -249,8 +256,9 @@ export function buildModels({ scene, B, M, P, projects, OBST, BLOBS }) {
       return y + .4;
     },
     pier(x, y, z) {   // Píer: pavilhão de cobertura em balanço sobre a água, forro de madeira e fachada de vidro
-      B.add('water', new THREE.CircleGeometry(2.72, 64).rotateX(-PI / 2), mat(x, y + .01, z));
-      const ry = -.5, c = Math.cos(ry), sn = Math.sin(ry), L = (u, w) => [x + u * c + w * sn, z - u * sn + w * c];
+      const wm = new THREE.Mesh(new THREE.CircleGeometry(2.72, 64).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: 0x40606e, roughness: .06, metalness: .25, envMapIntensity: 1.6 }));
+      wm.position.set(x, y + .012, z); wm.receiveShadow = true; scene.add(wm);   // espelho d'água opaco (a água do lago é translúcida e some sobre a grama)
+      const ry = 0, c = Math.cos(ry), sn = Math.sin(ry), L = (u, w) => [x + u * c + w * sn, z - u * sn + w * c];
       const at = (u, w, yy, rz = 0) => { const [ax, az] = L(u, w); return mat(ax, yy, az, 0, ry, rz); };
       B.add('mqConc', new THREE.BoxGeometry(3.7, .1, 1.15), at(.2, 0, y + .06));   // píer
       B.add('mqWhite', new THREE.BoxGeometry(3.74, .025, 1.2), at(.2, 0, y + .12));
@@ -263,7 +271,9 @@ export function buildModels({ scene, B, M, P, projects, OBST, BLOBS }) {
       B.add('mqWhite', roof, mat(px, yb, pz, 0, ry, 0));
       // forro de madeira sob o balanço (plano inclinado) e caixa de vidro
       B.add('mqWood', new THREE.BoxGeometry(Math.hypot(1.4, .57), .008, .9), at(-.85, 0, yb + .3, Math.atan2(-.57, 1.4)));
-      glassBoxAt(this, L(-.45, 0), yb, ry);
+      { const [gx, gz] = L(-.7, 0); glassBox(gx, yb, gz, .02, .22, .85, 1, ry, .12); }   // fachada de vidro sob o forro
+      for (let i = 0; i < 14; i++) { const u = -1.45 + i * .09, v = .6 - (u + 1.55) / 1.4 * .57 - .024;   // pontos de luz no forro
+        for (const w of [-.25, .1, .38]) { const [lx, lz] = L(u + (w > 0 ? .04 : 0), w); B.add('down', new THREE.SphereGeometry(.009, 6, 4), mat(lx, yb + v, lz)); } }
       for (let i = 0; i < 9; i++) { const [hx, hz] = L(R(-1.5, .4), R(-.4, .4)); B.add('dark', new THREE.CylinderGeometry(.012, .012, .07, 5), mat(hx, yb + .035, hz)); }   // pessoas
       return yb + .75;
     },
@@ -291,7 +301,6 @@ export function buildModels({ scene, B, M, P, projects, OBST, BLOBS }) {
       return y0 + N * fh + .2;
     },
   };
-  function glassBoxAt(_, [gx, gz], gy, ry) { glassBox(gx, gy, gz, .55, .22, .85, 1, ry, .14); }
 
   const picks = [];
   projects.forEach((p, idx) => {
@@ -302,7 +311,7 @@ export function buildModels({ scene, B, M, P, projects, OBST, BLOBS }) {
     B.add('lawn', new THREE.CircleGeometry(r - .1, 56).rotateX(-PI / 2), mat(p.x, 1.02, p.z));
     const Rh = (r + .15) / .8; halos.push(new THREE.RingGeometry(Rh * .62, Rh, 72, 1).rotateX(-PI / 2).translate(p.x, .012, p.z));
     OBST.push([p.x, p.z, r + .25]); BLOBS.push([p.x, p.z, r + 1.1, 1]);
-    for (let i = 0; i < Math.round(r * 10); i++) { const a = R(0, PI * 2), rr = R(r - .75, r - .3); P.addH('pine', p.x + Math.cos(a) * rr, 1.02, p.z + Math.sin(a) * rr, R(.25, .45)); }
+    if (p.model !== 'pier') for (let i = 0; i < Math.round(r * 10); i++) { const a = R(0, PI * 2), rr = R(r - .75, r - .3); P.addH('pine', p.x + Math.cos(a) * rr, 1.02, p.z + Math.sin(a) * rr, R(.25, .45)); }
     const topY = MODELS[p.model](p.x, 1.04, p.z, r);
     p.topY = topY; p.hotspotY = topY + .9;
     const pick = new THREE.Mesh(new THREE.CylinderGeometry(r, r, topY + .5, 12));
