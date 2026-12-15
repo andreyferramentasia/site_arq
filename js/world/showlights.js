@@ -10,13 +10,9 @@ import { pavilionRoofY } from './pavilions.js';
 /** cor (temperatura) e força de cada projeto */
 const LOOK = {
   era: [0xffd3a0, 1.15],      // 3000 K, quente
-  house: [0xffc68c, 1.0],     // âmbar residencial
-  school: [0xfff0dc, .95],    // neutro 4000 K
   condo: [0xffdbb0, 1.0],
   hotel: [0xffbf7a, 1.05],    // dourado
-  mall: [0xf3f1ff, .95],      // branco frio
   sail: [0xffe2bd, 1.1],
-  park: [0xffd9a8, 1.0],
   pier: [0xffc890, 1.1],      // pôr do sol
   blu: [0xfff0dc, 1.0],
 };

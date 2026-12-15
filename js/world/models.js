@@ -27,16 +27,6 @@ function arcShape(R1, R0, a0, a1, n = 44) {
 }
 const arcPts = (Rr, a0, a1, n = 44) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return new THREE.Vector2(Math.cos(a) * Rr, Math.sin(a) * Rr); });
 
-/** suaviza um polígono fechado (cantos arredondados, forma orgânica) — Chaikin */
-function chaikin(pts, it = 4) {
-  for (let k = 0; k < it; k++) { const o = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length];
-    o.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } pts = o; }
-  return pts;
-}
-/** [x, z] locais → Shape para extrudeUp (que devolve z = -v) */
-const shapeXZ = (pts, holes = []) => { const s = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
-  for (const h of holes) s.holes.push(new THREE.Path(h.map(([x, z]) => new THREE.Vector2(x, -z)).reverse())); return s; };
-const isCW = pts => { let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return a > 0; };
 /** retângulo de cantos arredondados no plano (x, y) */
 function roundRect(w, h, r, n = 6) {
   const pts = [], c = [[w / 2 - r, h / 2 - r, 0], [-w / 2 + r, h / 2 - r, PI / 2], [-w / 2 + r, -h / 2 + r, PI], [w / 2 - r, -h / 2 + r, PI * 1.5]];
@@ -122,44 +112,6 @@ export function buildModels({ scene, B, M, P, projects, OBST, BLOBS }) {
       for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; box('mqWhite', x + Math.cos(a) * 1.17, top, z + Math.sin(a) * .81, .03, .25, .03); }
       return top + .3;
     },
-    house(x, y, z) {   // Fludita House: térreo de vidro + volume superior em balanço com brises de madeira
-      box('mqConc', x, y, z, 2.6, .06, 1.8);
-      const g = y + .06;
-      glassBox(x - .25, g, z + .05, 1.7, .36, .85, 1, 0, .16);
-      box('mqWood', x - 1.12, g, z + .05, .1, .36, .9); box('mqWhite', x + .62, g, z + .05, .06, .36, .9);
-      box('mqWhite', x - .2, g + .36, z + .05, 2.05, .05, 1.15);
-      const ry = .5, u = g + .41, c = Math.cos(ry), s = Math.sin(ry);
-      box('mqWhite', x + .3, u, z - .15, 1.75, .34, .9, ry);
-      glassBox(x + .3 + s * .455, u + .05, z - .15 + c * .455, 1.5, .22, .02, 1, ry, .14);   // janela em fita
-      for (let i = 0; i < 22; i++) { const t = -.82 + i * .078; box('mqWood', x + .3 + c * t + s * .47, u, z - .15 - s * t + c * .47, .022, .34, .03, ry); }   // brises
-      box('mqWhite', x + .3, u + .34, z - .15, 1.95, .04, 1.08, ry);
-      B.add('lawn', new THREE.BoxGeometry(1.7, .02, .8), mat(x + .3, u + .39, z - .15, 0, ry, 0));
-      // piscina + deck
-      box('mqWood', x + .35, y + .06, z + .95, 1.5, .02, .55);
-      B.add('water', new THREE.BoxGeometry(1.1, .02, .3), mat(x + .3, y + .09, z + .95));
-      rail(rectPts(2.5, 1.7), x, g, z, .04);
-      return u + .45;
-    },
-    school(x, y, z) {   // Escola SESI: concreto aparente sobre pilotis, faixas de vidro e brises verticais
-      box('mqConc', x, y, z, 2.5, .05, 2.4);
-      const g = y + .05;
-      // bloco principal em L
-      for (let i = 0; i < 6; i++) box('mqConc', x - 1.05 + i * .4, g, z - .75, .05, .2, .05);   // pilotis
-      glassBox(x - .1, g, z - .75, 2.0, .2, .4, 1, 0, .16);
-      box('mqConc', x, g + .2, z - .75, 2.3, .03, .7);
-      glassBox(x, g + .23, z - .75, 2.25, .22, .64, 1, 0, .14);
-      for (let i = 0; i < 26; i++) box('mqConc', x - 1.12 + i * .09, g + .23, z - .42, .02, .22, .06);   // brises
-      box('mqConc', x, g + .45, z - .75, 2.35, .05, .72);
-      // bloco lateral (ginásio) com cobertura curva de madeira
-      box('mqConc', x + .8, g, z + .45, 1.0, .32, .9);
-      glassBox(x + .8, g + .08, z + .45, 1.02, .16, .7, 1, 0, .2);
-      B.add('mqWood', new THREE.CylinderGeometry(.6, .6, 1.04, 24, 1, true, PI / 2 - PI / 2.6, PI / 1.3).rotateZ(PI / 2).scale(1, .35, .8), mat(x + .8, g + .245, z + .45));
-      // pátio coberto e pergolado
-      for (let i = 0; i < 9; i++) box('mqWood', x - .55, g + .3, z + .05 + i * .1, .9, .02, .03);
-      for (let i = 0; i < 4; i++) box('mqWhite', x - .95 + i * .27, g, z + .85, .03, .3, .03);
-      greenery(x - .55, g, z + .45, .3, .3, 10);
-      return g + .55;
-    },
     condo(x, y, z) {
       box('mqConc', x, y, z, 2.6, .05, 2.5);
       const g = y + .05;
@@ -182,99 +134,93 @@ export function buildModels({ scene, B, M, P, projects, OBST, BLOBS }) {
       for (let i = 0; i < 30; i++) { const a = R(a0, a1), rr = R(1.45, 1.8); P.addH('fern', x + Math.cos(a) * rr, top, z - Math.sin(a) * rr, R(.05, .08)); }
       return top + .3;
     },
-    mall(x, y, z) {
-      for (let i = 0; i < 2; i++) {
-        B.add('mqGlass', facadeUV(extrudeUp(arcShape(2.28, 1.5, 0, PI * 2, 72), .26), .26, .16, true), mat(x, y + i * .3, z));
-        B.add('mqWhite', extrudeUp(arcShape(2.45, 1.44, 0, PI * 2, 72), .04), mat(x, y + i * .3 + .26, z));
-      }
-      rail(arcPts(2.43, 0, PI * 2, 72), x, y + .6, z, .05, 0, false);
-      B.add('mqWood', extrudeUp(arcShape(2.75, 2.3, -.5, .5, 16), .03), mat(x, y + .34, z));   // marquise
-      const d = new THREE.Mesh(new THREE.SphereGeometry(2, 36, 10, 0, PI * 2, 0, PI / 2), M.glass); d.position.set(x, y + .6, z); d.scale.y = .45; scene.add(d);
-      for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2; B.add('mqConc', new THREE.CylinderGeometry(.04, .06, .6, 10), mat(x + Math.cos(a) * 2.35, y + .3, z + Math.sin(a) * 2.35)); }
-      for (let i = 0; i < 12; i++) { const a = i / 12 * PI; B.add('mqWhite', new THREE.TorusGeometry(2, .012, 4, 48, PI).rotateY(a).scale(1, .45, 1), mat(x, y + .6, z)); }   // costelas da cúpula
-      for (let i = 0; i < 9; i++) { const a = R(0, PI * 2), rr = R(0, .9); P.addH('pine', x + Math.cos(a) * rr, y, z + Math.sin(a) * rr, R(.35, .55)); }
-      return y + 1.5;
-    },
-
-    sail(x, y, z) {   // Torre Verde: lâminas brancas em vela, terraços verdes em todos os andares, base com diagrid
-      // base: corpo de vidro oval com treliça diagonal (diagrid) e anel branco em balanço por cima
-      const bx = 1.45, bz = .95, bh = .5, per = ovalPts(bx, bz, 64, 2.6);
-      B.add('mqGlass', facadeUV(extrudeUp(shapeOf(per), bh), bh / 2, .12, true), mat(x, y, z));
-      const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), strut = new THREE.BoxGeometry(.016, bh * 1.41, .016);
-      for (let i = 0; i < per.length; i += 2) { const a = per[i], b = per[(i + 1) % per.length];
-        const t = new THREE.Vector3(b.x - a.x, 0, -(b.y - a.y)).normalize();
+    sail(x, y, z) {   // Torre Verde: lâmina torcida (face verde × face de vidro com LEDs), faixa branca em "S" que vira gancho no topo, base-barco com diagrid
+      const W = 1.35, D = .62, N = 30, fh = .155;
+      // ---- base em forma de barco: treliça de losangos sobre vidro, borda branca grossa e terraço com palmeiras
+      const px = x - .35, bx = 1.42, bz = .78, bh = .4, per = ovalPts(bx, bz, 72, 3.2);
+      B.add('mqGlass', facadeUV(extrudeUp(shapeOf(ovalPts(bx - .04, bz - .04, 72, 3.2)), bh), bh / 3, .1, true), mat(px, y, z));
+      const up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), strut = new THREE.BoxGeometry(.022, bh * .72, .02);
+      for (let row = 0; row < 2; row++) for (let i = 0; i < per.length; i++) { const a = per[i], b = per[(i + 1) % per.length];
+        const t = new THREE.Vector3(b.x - a.x, 0, -(b.y - a.y)).normalize(), bulge = 1 + .03 * Math.sin((row + .5) / 2 * PI);
         for (const sg of [1, -1]) { q.setFromUnitVectors(up, t.clone().multiplyScalar(sg).add(up).normalize());
-          B.add('mqWhite', strut, new THREE.Matrix4().compose(new THREE.Vector3(x + a.x * 1.01, y + bh / 2, z - a.y * 1.01), q, new THREE.Vector3(1, .7, 1))); } }
-      const ring = shapeOf(ovalPts(bx + .22, bz + .2, 64, 2.6)); ring.holes.push(new THREE.Path(ovalPts(bx - .05, bz - .1, 64, 2.6).reverse()));
-      B.add('mqWhite', extrudeUp(ring, .1), mat(x, y + bh, z));
-      B.add('mqWhite', extrudeUp(shapeOf(ovalPts(bx - .04, bz - .08, 64, 2.6)), .03), mat(x, y + bh + .04, z));
-      for (let i = 0; i < 9; i++) { const a = R(0, PI * 2), rr = R(.6, .95); P.addH('palm', x + Math.cos(a) * bx * rr, y + bh + .07, z + Math.sin(a) * bz * rr, R(.22, .32)); }
-      // torre: lajes que giram e se inclinam aos poucos, vidro recuado e floreiras com plantas pendentes
-      const N = 20, fh = .15, y0 = y + bh + .1;
-      for (let i = 0; i < N; i++) { const t = i / N, yy = y0 + i * fh, ox = .12 * Math.sin(t * PI) - .1 * t, ry = .25 * t;
-        B.add('mqWhite', extrudeUp(shapeOf(ovalPts(.78, .42, 40, 3.2)), .03), mat(x + ox, yy + fh - .03, z, 0, ry, 0));
-        B.add('mqGlass', facadeUV(extrudeUp(shapeOf(ovalPts(.66, .34, 40, 3.2)), fh - .03), fh, .1, true), mat(x + ox, yy, z, 0, ry, 0));
-        const c = Math.cos(ry), sn = Math.sin(ry);
-        for (let j = 0; j < 7; j++) { const lx = -.6 + j * .2, lz = .4; P.addH('fern', x + ox + lx * c + lz * sn, yy + fh, z - lx * sn + lz * c, R(.05, .08)); }
+          B.add('mqWhite', strut, new THREE.Matrix4().compose(new THREE.Vector3(px + a.x * bulge, y + bh * (.25 + row * .5), z - a.y * bulge), q, new THREE.Vector3(1, .72, 1))); } }
+      const rim = shapeOf(ovalPts(bx + .2, bz + .16, 72, 3.2)); rim.holes.push(new THREE.Path(ovalPts(bx - .1, bz - .1, 72, 3.2).reverse()));
+      B.add('ceiling', new THREE.ExtrudeGeometry(rim, { depth: .13, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 3, curveSegments: 6 }).rotateX(-PI / 2), mat(px, y + bh, z));
+      B.add('mqWhite', extrudeUp(shapeOf(ovalPts(bx - .08, bz - .08, 72, 3.2)), .04), mat(px, y + bh + .06, z));
+      const roofY = y + bh + .1;
+      for (let i = 0; i < 10; i++) { const a = R(PI * .55, PI * 1.45), rr = R(.55, .9); P.addH('palm', px + Math.cos(a) * bx * rr, roofY, z + Math.sin(a) * bz * rr, R(.22, .34)); }
+      // ---- torre: cada andar gira um pouco e desliza (torção em "S")
+      const y0 = roofY + .22, H = N * fh;
+      const ry = t => .85 * (t - .5), ox = t => .2 * Math.sin(PI * t) - .06 * t;
+      const F = (t, lx, lz) => { const r = ry(t), c = Math.cos(r), sn = Math.sin(r); return [x + ox(t) + lx * c + lz * sn, z - lx * sn + lz * c]; };
+      glassBox(x, roofY, z, W * .8, .22, D * .8, 1, ry(0), .14);   // térreo envidraçado (pilotis)
+      for (let i = 0; i < 4; i++) P.addH('palm', x + R(-.5, .5), roofY, z + D * .55 + R(0, .15), R(.2, .3));
+      for (let i = 0; i < N; i++) { const t = (i + .5) / N, yy = y0 + i * fh, r = ry(t), [cx, cz] = F(t, 0, 0);
+        B.add('mqWhite', extrudeUp(new THREE.Shape(roundRect(W, D + .08, .05)), .025), mat(cx, yy + fh - .025, cz, 0, r, 0));
+        B.add('mqGlass', facadeUV(extrudeUp(new THREE.Shape(roundRect(W - .06, D - .1, .03)), fh - .025), fh, .1), mat(cx, yy, cz, 0, r, 0));
+        const [bxx, bzz] = F(t, 0, D / 2 + .03); B.add('mqWhite', new THREE.BoxGeometry(W - .08, .045, .05), mat(bxx, yy + fh, bzz, 0, r, 0));   // floreira
+        for (let k = 0; k < 8; k++) { const [fx, fz] = F(t, -W / 2 + .1 + k * (W - .2) / 7, D / 2 + .04); P.addH('fern', fx, yy + fh + .03, fz, R(.06, .1)); }
       }
-      // duas lâminas em vela (perfil curvo extrudado)
-      const blade = (side, yA, yB, x0, lean, bulge, th, d) => { const L = [], Rr = [];
-        for (let i = 0; i <= 24; i++) { const t = i / 24, yy = yA + (yB - yA) * t, xx = side * (x0 + lean * t * t + bulge * Math.sin(t * PI));
-          L.push(new THREE.Vector2(xx, yy)); Rr.push(new THREE.Vector2(xx + side * th * (1 - .55 * t), yy)); }
-        const sh = new THREE.Shape([...L, ...Rr.reverse()]);
-        return new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 3, curveSegments: 4 }).translate(0, 0, -d / 2); };
-      B.add('mqWhite', blade(1, 0, N * fh + .35, .8, -.2, .12, .2, .9), mat(x, y0 - .02, z, 0, .1, 0));
-      B.add('mqWhite', blade(-1, .9, N * fh - .4, .74, .1, .22, .16, .7), mat(x, y0, z, 0, .1, 0));
-      return y0 + N * fh + .4;
+      // ---- faixas brancas: malha "lofted" (seção retangular arredondada que acompanha a torção)
+      const loft = (levels) => { const S = 24, pos = [], uv = [], idx = [];
+        for (const [yy, t, side, th, hz] of levels) { const cxl = side * (W / 2 + th / 2 - .03);
+          for (let k = 0; k <= S; k++) { const a = (k / S + .25) * PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+            const [wx, wz] = F(t, cxl + th / 2 * Math.sign(ca) * Math.abs(ca) ** .45, hz * Math.sign(sa) * Math.abs(sa) ** .45); pos.push(wx, yy, wz); uv.push(k / S * 8, yy * 6); } }
+        for (let l = 0; l < levels.length - 1; l++) for (let k = 0; k < S; k++) { const a = l * (S + 1) + k, b = a + 1, c2 = a + S + 1, d = b + S + 1; idx.push(a, c2, b, b, c2, d); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setIndex(idx); g.computeVertexNormals(); return g; };
+      const M2 = 48, hz0 = D / 2 + .08, right = [], left = [];
+      for (let k = 0; k <= M2; k++) { const s2 = k / M2, yy = roofY - .05 + s2 * (H + .3), t = Math.max(0, Math.min(1, (yy - y0) / H));
+        const th = .13 + .55 * (1 - s2) ** 4, end = Math.min(1, (1 - s2) / .03 + .15);   // alarga embaixo e se funde à borda da base
+        right.push([yy, t, 1, th * Math.min(1, end), hz0 * Math.min(1, end ** .5)]); }
+      for (let k = 0; k <= M2; k++) { const s2 = k / M2, t = .16 + s2 * .84, yy = y0 + t * H + .04;
+        const th = .08 + .1 * Math.sin(PI * s2) ** .8, e0 = Math.min(1, s2 / .06), e1 = Math.min(1, (1 - s2) / .03 + .2);   // ponta de baixo arredondada (solta)
+        left.push([yy, t, -1, th * Math.min(e0 ** .5, e1), hz0 * Math.min(e0 ** .35, e1 ** .5)]); }
+      B.add('ceiling', loft(right)); B.add('ceiling', loft(left));   // branco acetinado (o mesmo das colunas): painéis lisos como no render
+      // ---- gancho no topo: sai da faixa direita, passa por cima e avança sobre a face de vidro
+      const topY = y0 + H + .02, [hx, hzz] = F(1, .2, -.12);
+      B.add('ceiling', new THREE.ExtrudeGeometry(new THREE.Shape(roundRect(W * .9, D + .36, .14)), { depth: .12, bevelEnabled: true, bevelThickness: .03, bevelSize: .03, bevelSegments: 3 }).rotateX(-PI / 2), mat(hx, topY, hzz, 0, ry(1), 0));
+      // ---- linhas de LED na face de vidro, acompanhando a curva
+      for (const b0 of [-.32, .02, .34]) { const pts = [];
+        for (let k = 0; k <= 30; k++) { const t = k / 30, [lx, lz] = F(t, b0 + .14 * Math.sin(PI * t * .9), -(D - .1) / 2 - .012); pts.push(new THREE.Vector3(lx, y0 + t * H, lz)); }
+        B.add('glow', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, .008, 4)); }
+      return topY + .2;
     },
-    park(x, y, z) {   // Parque: quatro "pétalas" de cobertura branca em estrela, bordas em LED e um programa em cada pátio
-      B.add('mqConc', new THREE.CylinderGeometry(2.95, 2.95, .03, 64), mat(x, y + .015, z));
-      B.add('mqWhite', new THREE.CylinderGeometry(.55, .6, .06, 32), mat(x, y + .03, z));   // praça central
-      const court = [], lobes = [[PI / 2, 2.55, .62], [PI * 1.15, 2.4, .58], [-PI * .18, 2.5, .6], [-PI * .62, 2.2, .52]];
-      lobes.forEach(([th, Rr, sp], k) => {
-        const tri = [[Math.cos(th) * .45, Math.sin(th) * .45], [Math.cos(th - sp) * Rr, Math.sin(th - sp) * Rr], [Math.cos(th + sp) * Rr, Math.sin(th + sp) * Rr]];
-        const out = chaikin(tri, 5), cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3 + Math.cos(th) * .18, cz = (tri[0][1] + tri[1][1] + tri[2][1]) / 3 + Math.sin(th) * .18;
-        const hole = out.map(([a, b]) => [cx + (a - cx) * .58, cz + (b - cz) * .58]);
-        const o = isCW(out) ? out.slice().reverse() : out, h = isCW(hole) ? hole : hole.slice().reverse();
-        // cobertura inclinada: baixa na borda externa, sobe até a borda do pátio (que é iluminada)
-        const lo = .07, hi = .5 - k * .06;
-        const roof = new THREE.ShapeGeometry(shapeXZ(o, [h]), 2).rotateX(-PI / 2), rp = roof.attributes.position;
-        const near = (px, pz, pts) => pts.reduce((m, [a, b]) => Math.min(m, Math.hypot(px - a, pz - b)), 1e9);
-        for (let i = 0; i < rp.count; i++) { const px = rp.getX(i), pz = rp.getZ(i); rp.setY(i, near(px, pz, hole) < near(px, pz, out) ? hi : lo); }
-        roof.computeVertexNormals(); B.add('mqWhite', roof, mat(x, y + .03, z));
-        const wall = (pts, hh) => { const v = pts.map(([a, b]) => new THREE.Vector2(a, b)); B.add('mqWhite', band(v, hh), mat(x, y + .03, z)); B.add('mqWhite', band(v.slice().reverse(), hh), mat(x, y + .03, z)); };
-        wall(hole, hi); wall(out, lo);
-        const tube = (pts, yy, r) => B.add('glow', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([a, b]) => new THREE.Vector3(x + a, yy, z + b)), true), 160, r, 4, true));
-        tube(hole, y + .03 + hi, .014); tube(out, y + .03 + lo, .012);
-        B.add('lawn', extrudeUp(shapeXZ(h.slice().reverse()), .01, 2), mat(x, y + .03, z));
-        if (k === 0) court.push(new THREE.BoxGeometry(.5, .012, .9).rotateY(th - PI / 2).translate(x + cx, y + .045, z + cz));   // quadras
-        else if (k === 1) for (let j = 0; j < 9; j++) P.addH('pine', x + cx + R(-.3, .3), y + .04, z + cz + R(-.3, .3), R(.2, .32));   // bosque
-        else if (k === 2) for (let j = 0; j < 3; j++) { const d = (j - 1) * .2; B.add('soil', new THREE.BoxGeometry(.42, .03, .14), mat(x + cx - Math.sin(th) * d, y + .045, z + cz + Math.cos(th) * d, 0, -th, 0)); greenery(x + cx - Math.sin(th) * d, y + .06, z + cz + Math.cos(th) * d, .15, .05, 4); }   // canteiros
-        else greenery(x + cx, y + .04, z + cz, .2, .2, 6);
-      });
-      const cm = new THREE.Mesh(mergeGeometries(court), new THREE.MeshStandardMaterial({ color: 0x5f86c9, roughness: .55 })); cm.receiveShadow = true; scene.add(cm);
-      return y + .4;
-    },
-    pier(x, y, z) {   // Píer: pavilhão de cobertura em balanço sobre a água, forro de madeira e fachada de vidro
-      const wm = new THREE.Mesh(new THREE.CircleGeometry(2.72, 64).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: 0x40606e, roughness: .06, metalness: .25, envMapIntensity: 1.6 }));
-      wm.position.set(x, y + .012, z); wm.receiveShadow = true; scene.add(wm);   // espelho d'água opaco (a água do lago é translúcida e some sobre a grama)
+    pier(x, y, z) {   // Pavilhão do Píer: cunha em balanço com lateral de madeira iluminada, placa branca no topo e cauda branca ondulada
+      const wm = new THREE.Mesh(new THREE.CircleGeometry(2.62, 72).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ color: 0x3e5c6a, roughness: .05, metalness: .3, envMapIntensity: 1.7 }));
+      wm.position.set(x, y + .012, z); wm.receiveShadow = true; scene.add(wm);   // espelho d'água (opaco: a água do lago é translúcida)
       const ry = 0, c = Math.cos(ry), sn = Math.sin(ry), L = (u, w) => [x + u * c + w * sn, z - u * sn + w * c];
       const at = (u, w, yy, rz = 0) => { const [ax, az] = L(u, w); return mat(ax, yy, az, 0, ry, rz); };
-      B.add('mqConc', new THREE.BoxGeometry(3.7, .1, 1.15), at(.2, 0, y + .06));   // píer
-      B.add('mqWhite', new THREE.BoxGeometry(3.74, .025, 1.2), at(.2, 0, y + .12));
-      const [qx, qz] = L(.4, -1.45); B.add('mqConc', new THREE.BoxGeometry(2.6, .12, .55), mat(qx, y + .06, qz, 0, ry, 0));   // cais de pedra
-      // cobertura: perfil em cunha (bico em balanço à frente, cauda ondulada atrás)
-      const top = [[-1.55, .66], [-.9, .6], [-.2, .5], [.25, .3], [.55, .16], [.9, .2], [1.2, .12], [1.55, .08]], bot = [[1.55, .02], [.2, .02], [-.15, .03], [-1.55, .6]];
-      const sh = new THREE.Shape([...top, ...bot].map(([u, v]) => new THREE.Vector2(u, v)));
-      const roof = new THREE.ExtrudeGeometry(sh, { depth: .95, bevelEnabled: true, bevelThickness: .02, bevelSize: .02, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, -.475);
-      const [px, pz] = L(0, 0), yb = y + .135;
-      B.add('mqWhite', roof, mat(px, yb, pz, 0, ry, 0));
-      // forro de madeira sob o balanço (plano inclinado) e caixa de vidro
-      B.add('mqWood', new THREE.BoxGeometry(Math.hypot(1.4, .57), .008, .9), at(-.85, 0, yb + .3, Math.atan2(-.57, 1.4)));
-      { const [gx, gz] = L(-.7, 0); glassBox(gx, yb, gz, .02, .22, .85, 1, ry, .12); }   // fachada de vidro sob o forro
-      for (let i = 0; i < 14; i++) { const u = -1.45 + i * .09, v = .6 - (u + 1.55) / 1.4 * .57 - .024;   // pontos de luz no forro
-        for (const w of [-.25, .1, .38]) { const [lx, lz] = L(u + (w > 0 ? .04 : 0), w); B.add('down', new THREE.SphereGeometry(.009, 6, 4), mat(lx, yb + v, lz)); } }
-      for (let i = 0; i < 9; i++) { const [hx, hz] = L(R(-1.5, .4), R(-.4, .4)); B.add('dark', new THREE.CylinderGeometry(.012, .012, .07, 5), mat(hx, yb + .035, hz)); }   // pessoas
+      const prism = (pts, depth, bevel = 0) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u, v))),
+        { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 12 }).translate(0, 0, -depth / 2);
+      // píer: base de concreto escuro na água + tablado branco com borda
+      B.add('mqConc', new THREE.BoxGeometry(3.5, .09, 1.02), at(.1, 0, y + .055));
+      B.add('mqWhite', new THREE.BoxGeometry(3.6, .035, 1.12), at(.1, 0, y + .115));
+      const yb = y + .133;
+      // cais de pedra ao lado, com uma cobertura leve sobre pilares finos
+      B.add('mqConc', new THREE.BoxGeometry(2.1, .16, .62), at(.75, -1.55, y + .08));
+      B.add('mqWhite', new THREE.BoxGeometry(1.5, .014, .42), at(.85, -1.55, y + .43));
+      for (const u of [.2, .7, 1.2]) for (const w of [-1.4, -1.7]) B.add('dark', new THREE.CylinderGeometry(.008, .008, .27, 5), at(u + .05, w, y + .295));
+      // cunha: lateral e forro de madeira (acesos como ao pôr do sol)
+      const wedge = prism([[-1.55, .66], [.05, .62], [.05, .0]], .9);
+      const woodLit = new THREE.MeshStandardMaterial({ color: 0xc89466, roughness: .55, emissive: 0xffa860, emissiveIntensity: .6 });
+      const wg = new THREE.Mesh(wedge, woodLit); wg.applyMatrix4(at(0, 0, yb)); wg.castShadow = wg.receiveShadow = true; scene.add(wg);
+      wg.onBeforeRender = () => { if (woodLit.map !== M.mqWood.map) { woodLit.map = woodLit.emissiveMap = M.mqWood.map; woodLit.color.copy(M.mqWood.color); woodLit.needsUpdate = true; } };   // acompanha a textura de madeira PBR (chega depois)
+      // placa branca do topo (em balanço) e contorno branco da lateral
+      B.add('mqWhite', prism([[-1.62, .705], [-1.62, .655], [.12, .615], [.12, .67]], .97), at(0, 0, yb));
+      const hyp = Math.hypot(1.6, .66), ang = Math.atan2(.66, -1.6);
+      for (const w of [-.465, .465]) B.add('mqWhite', new THREE.BoxGeometry(hyp, .035, .035), at(-.75, w, yb + .33, ang));
+      // pontos de luz no forro inclinado e a entrada de vidro acesa no fundo
+      const nU = -.38, nV = -.92;
+      for (let i = 0; i < 15; i++) { const u = -1.45 + i * .1, v = (.05 - u) / 1.6 * .66;
+        for (const w of [-.3, 0, .3]) B.add('down', new THREE.SphereGeometry(.008, 6, 4), at(u + nU * .012, w, yb + v + nV * .012)); }
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(.34, .7).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, .72, .38) }));
+      glow.applyMatrix4(at(-.12 + nU * .01, 0, yb + .07 + nV * .01, ang)); scene.add(glow);
+      // cauda branca: sobe pelo fundo da cunha e desce ondulando ao longo do píer
+      const tail = new THREE.SplineCurve([[.0, .66], [.25, .55], [.5, .3], [.8, .17], [1.15, .14], [1.45, .18], [1.68, .16]].map(([u, v]) => new THREE.Vector2(u, v))).getPoints(40);
+      B.add('mqWhite', prism([...tail.map(p => [p.x, p.y]), [1.7, .0], [.0, .0]], .62, .05), at(0, -.08, yb));
+      // pessoas no píer
+      for (let i = 0; i < 12; i++) { const u = R(-1.6, .6), w = R(-.45, .45); B.add('dark', new THREE.CylinderGeometry(.011, .011, .07, 5), at(u, w, yb + .035)); }
       return yb + .75;
     },
     blu(x, y, z) {   // Le Blu: torre de varandas curvas brancas com faixa verde, base com pórticos arredondados e painéis de muxarabi

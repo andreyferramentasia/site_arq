@@ -348,6 +348,7 @@ export function buildArchitecture({ scene, B, M, P, tier, OBST, BLOBS, projectIm
       P.addH('palm', x, y, z, Math.min(R(5, 7), roof)); ring('calathea', 3, r * .4, 3.2); ring('fern', 4, r * .65, 3.4); }
     else { P.add('anthurium', x, y, z, s * 2.6); ring('anthurium', 2, r * .4, s * 2.2); ring('calathea', 4, r * .6, s * 2.2); ring('fern', 4, r * .75, 3.2); }
   }
+  for (let i = 0; i < 15; i++) R();   // jardineira removida do corredor (-12.5, -3): mantém os sorteios para o resto da cena não mudar de lugar
   // jardins-ilha dentro do lago: contorno orgânico, mureta branca baixa, LED na linha d'água e folhagem densa
   for (const [n, t] of ISLANDS.entries()) {
     const c = poolCurve.getPointAt(t), tg = poolCurve.getTangentAt(t), nr = new V3(-tg.z, 0, tg.x);

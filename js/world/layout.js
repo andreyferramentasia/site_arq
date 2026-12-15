@@ -18,7 +18,7 @@ export const POOL_W = 2.2;
 export const WALL = { cx: -3, cz: 4, r: 24, t0: Math.PI / 2 - .6, tl: 1.2, h: 10 };
 // jardineiras no térreo [x, z, raio, escala da planta, tipo]
 export const PLANTERS = [
-  [-5, 22, 1.6, 1.7, 'tropical'], [-12.5, -3, 1.5, 1.4, 'palm'], [16.3, -6, 1.4, 1.4, 'tree'], [-1, -31, 2, 1.6, 'tropical'],
+  [-5, 22, 1.6, 1.7, 'tropical'], [16.3, -6, 1.4, 1.4, 'tree'], [-1, -31, 2, 1.6, 'tropical'],
   [12, 26, 1.5, 1.4, 'tree'], [22, -16, 1.4, 1.2, 'tree'], [-29, 6, 1.8, 1.4, 'palm'], [-19, -31, 1.6, 1.3, 'tropical'],
   [5, 31, 1.2, 1.3, 'tropical'], [22, 22, 1.3, 1.2, 'palm'], [-26, 22, 1.4, 1.3, 'tropical'], [24, -24, 1.3, 1.2, 'tropical'],
 ];

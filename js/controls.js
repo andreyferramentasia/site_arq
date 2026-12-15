@@ -6,7 +6,7 @@ const V3 = THREE.Vector3;
 // Tour automático 01/02/03: cada passo é um "dolly" lento de a → b
 export const STEPS = [
   { a: { pos: [0, 1.8, 34], look: [1, 6.5, 0] }, b: { pos: [.5, 1.8, 26.5], look: [1.5, 5, -6] }, dur: 12 },   // entrada: revela o pé-direito
-  { a: { pos: [-4, 2.3, 20], look: [7, 3, 6] }, b: { pos: [-1, 2.0, 17], look: [7, 2.6, 6] }, dur: 10 },        // Torre ERA
+  { a: { pos: [-4, 2.3, 20], look: [7, 3, 9] }, b: { pos: [-1, 2.0, 17], look: [7, 2.6, 9] }, dur: 10 },        // projeto em destaque (Torre Verde)
   { a: { pos: [5, 2.1, 22.5], look: [21, 5, 6] }, b: { pos: [8, 2, 18], look: [21, 4.5, 5] }, dur: 10 },       // parede/logo
 ];
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -56,11 +56,9 @@ export class CameraRig {
     if (this.mode === 'auto' || reduceMotion || !projects.length) return;
     this.fly = null; this.vel.set(0, 0, 0);
     this.mode = 'auto'; this.on.mode('auto');
-    // ordem: começa pelo projeto mais perto e segue no sentido do salão
-    const C = this.C, near = projects.map((p, i) => [Math.hypot(p.x - C.pos.x, p.z - C.pos.z), i]).sort((a, b) => a[0] - b[0])[0][1];
-    const ang = i => Math.atan2(projects[i].z, projects[i].x), order = projects.map((_, i) => i).sort((a, b) => ang(a) - ang(b));
-    const k = order.indexOf(near);
-    this.auto = { projects, order: [...order.slice(k), ...order.slice(0, k)], n: 0, leg: null, dwell: 0, y: C.pos.y };
+    // ordem: a de prioridade do data.js (Torre Verde, Le Blu, Torre ERA, Píer, Condomínio, Hotel), sempre do 1º
+    const C = this.C;
+    this.auto = { projects, order: projects.map((_, i) => i), n: 0, leg: null, dwell: 0, y: C.pos.y };
     this._nextLeg();
   }
   stopAuto() {
